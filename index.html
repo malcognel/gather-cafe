@@ -357,6 +357,14 @@ body[data-tab=home] #view,body[data-tab=proc] #view{padding-top:104px}
  .guide{display:grid;grid-template-columns:22px 1fr;gap:8px 10px}.guide .btn{grid-column:2;justify-self:start}
 }
 
+/* ===== QA fixes: tràn ngang, header nền đặc, hint chip ===== */
+.grid2>*,.grid3>*,.grid4>*,.map>*{min-width:0}
+.tbl-wrap{overflow-x:auto;max-width:100%}
+#hdrbg{position:fixed;left:0;right:0;top:0;z-index:17;pointer-events:none;background:linear-gradient(rgba(250,246,240,.97) 80%,rgba(250,246,240,0))}
+body.full #hdrbg{display:none}
+#hint.min{padding:4px;max-width:none}#hint .hmin{width:auto;height:30px;border-radius:99px;padding:0 14px;font-size:12px;font-weight:600;background:rgba(43,40,37,.1)}
+@media (max-width:767px){#row2 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#row2 .seg a{white-space:nowrap;flex:none}#mini{display:none!important}.home-hero .three{display:none}.kdark{padding:14px 18px}.kdark .num{font-size:44px}}
+
 </style>
 </head>
 <body>
@@ -366,7 +374,7 @@ body[data-tab=home] #view,body[data-tab=proc] #view{padding-top:104px}
 <header id="top">
   <div class="pill"><span class="brand" data-act="home" title="Về trang Bắt đầu">GATHER cafe<small>by moments</small></span><span class="badge"><b class="cd-days">81</b>ngày</span></div>
   <nav id="navwrap"></nav>
-  <div class="tools"><button class="btn" data-act="help" title="Hướng dẫn và từ khóa" aria-label="Hướng dẫn">?</button><button class="btn" data-act="export" title="Lưu bản sao dữ liệu ra file .json để gửi cho người khác">⤓ <span class="t-lbl">Lưu file</span></button><button class="btn" data-act="import" title="Mở file .json do người khác gửi (ghi đè dữ liệu trên máy này)">⤒ <span class="t-lbl">Mở file</span></button><button class="btn cta" data-act="present" id="btn-pres">▶ <span class="t-lbl">Họp Team</span></button></div>
+  <div class="tools"><button class="btn" data-act="help" title="Hướng dẫn và từ khóa" aria-label="Hướng dẫn">?</button><button class="btn" data-act="export" title="Lưu bản sao dữ liệu ra file .json để gửi cho người khác">⤓ <span class="t-lbl">Lưu file</span></button><button class="btn" data-act="import" title="Mở file .json do người khác gửi (ghi đè dữ liệu trên máy này)">⤒ <span class="t-lbl">Mở file</span></button><button class="btn cta" data-act="present" id="btn-pres" title="Họp Team: tự chạy qua 5 trạm của Hành trình 3D để trình bày. Bấm lại để dừng.">▶ <span class="t-lbl">Họp Team</span></button></div>
 </header>
 
 <div id="row2">
@@ -476,23 +484,30 @@ const TAG_COLOR = {reuse:'#6B8068',new:'#C46D5E',upgrade:'#C9A25E',cut:'#8d8b86'
 const BUY_LABELS = {buy:['Chưa đặt','Đã báo giá','Đã cọc','Đã nhận'], reuse:['Chưa điều chuyển','Đã xác nhận tồn','Đã lên lịch','Đã điều chuyển']};
 
 /* ---- Mặt bằng: tọa độ mét (x đông, z nam) dựng từ bản vẽ thi công 19/12 (±0,5 m) ---- */
-const HALL = {tl:[11.0,0.1], rot:25*Math.PI/180, w:11, d:14};   // hall rotate 25°, local u (w) × v (d)
-const hallXZ = (u,v)=>{const c=Math.cos(HALL.rot),s=Math.sin(HALL.rot);return [HALL.tl[0]+u*c+v*s, HALL.tl[1]-u*s+v*c];};
+/* Toạ độ mặt bằng (m): x sang Đông, y lên phía trên bản vẽ; gốc = giao trục A/① của bản vẽ thi công 19/12/2026.
+   Thế giới 3D: (x, z = -y) để nhìn từ trên xuống đúng chiều bản vẽ. Hall xoay 20° (đo từ bản vẽ), hall-local (u,v): u dọc cạnh 8 m, v dọc cạnh dài. */
+const HALL = {tl:[14.5,2.88], rot:20*Math.PI/180, w:8, d:11};
+const hallXZ = (u,v)=>{const c=Math.cos(HALL.rot),s=Math.sin(HALL.rot);return [HALL.tl[0]+u*c-v*s, -(HALL.tl[1]+u*s+v*c)];};
+const planXZ = (x,y)=>[x,-y];
+function zonePolys(z){ const P=[]; if(z.lp)P.push(z.lp.map(([u,v])=>hallXZ(u,v))); (z.rects||[]).forEach(([x,y,w,h])=>P.push([[x,-y],[x+w,-y],[x+w,-(y+h)],[x,-(y+h)]])); if(z.pl)P.push(z.pl.map(([x,y])=>[x,-y])); return P; }
+const LOT = [[-22.8,27.7],[-3.1,26.1],[28.9,26.4],[41.1,-0.9],[-3.1,-2.0],[-24.9,7.6]];   // ranh đất đo từ bản vẽ vị trí (trang 1)
 const ZONES = [
- {id:'bar',name:'Quầy island (Bar)',kind:'gather',poly:'hall',lp:[[2.25,1.8],[5.75,1.8],[5.75,4.6],[2.25,4.6]],area:'3,5 × 2,8 m = 9,8 m²',
-  fn:'Thu ngân + espresso (mặt trên), chậu đôi + blender (mặt dưới), thùng đá (cạnh phải), phễu thoát sàn giữa quầy.',
-  note:'Lối làm việc trong quầy ≈ 1,5 m × 2,2 m (tính theo tỉ lệ bản vẽ) cho 2 barista + thu ngân. [Cần team xác nhận bằng đo trên bản CAD].'},
- {id:'hall',name:'Hall khách trong nhà',kind:'gather',poly:'hall',lp:[[0,0],[11,0],[11,14],[0,14]],area:'11 × 14 m ≈ 154 m² (thông tầng 8 m)',
-  fn:'Khu khách 40 chỗ (theo KD): bàn dài 8 chỗ + bồn cây trung tâm, bàn 4 chỗ, bàn bistro, băng ghế sát tường, ghế đẩu quanh quầy.',note:'Mái đầu hồi cao 8 m, tường kính + bê tông → dội âm, nắng nóng: cần giải pháp làm mát/âm thanh.'},
- {id:'bep',name:'Bếp',kind:'gather',rects:[[8.9,5.5,3.0,4.3],[11.9,7.0,3.2,2.8]],area:'bản vẽ thi công ≈ 18 m² (phối cảnh ghi 30 m²)',
-  fn:'Bàn soạn thức ăn, bếp 4 lò, tủ đông nằm, tủ mát, 2 chậu rửa.',note:'Lệch số liệu giữa 2 bản vẽ — chốt diện tích thực. Lối ra món đi qua chân cầu thang xoắn + photobooth.'},
- {id:'kho',name:'Kho SUNDAY (dùng chung)',kind:'shared',rects:[[0,5.5,4.5,4.3]],area:'4,5 × 4,3 m ≈ 19 m²',fn:'Kho hàng SUNDAY — GATHER chưa có kho riêng trong bản vẽ thi công.',note:'[Cần team xác nhận] chia kho cho GATHER (khô + lạnh).'},
- {id:'nv',name:'Nhân viên / thay đồ',kind:'shared',rects:[[4.5,6.9,3.1,2.9]],area:'≈ 4,5 m² (phối cảnh)',fn:'Phòng nhân viên, tủ cá nhân.',note:'Nhỏ so với 19 nhân sự/2 điểm.'},
- {id:'sunday',name:'SUNDAY in Hội An (retail)',kind:'other',rects:[[4.5,0,7.5,5.5]],area:'≈ 80 m² (phối cảnh)',fn:'Cửa hàng SUNDAY + quầy photobooth ở cạnh hall.',note:'Ngoài phạm vi GATHER nhưng chung WC, kho, lối đi.'},
- {id:'wc',name:'WC + rửa tay',kind:'gather',rects:[[11.7,10.0,3.4,2.4],[12.2,13.0,2.3,0.8]],area:'≈ 17 m² (phối cảnh)',fn:'2 WC, bồn rửa tay ngoài, phòng kỹ thuật.',note:'Cửa WC đối diện lối bếp; bể tự hoại (BTH) phía Nam.'},
- {id:'deck',name:'Khu ngoài trời (deck)',kind:'gather',rects:[[28.5,3.0,7.5,9.5]],area:'≈ 70 m² [ước lượng]',fn:'40 chỗ ngoài trời theo KD; cây + ghế băng.',note:'[Cần team xác nhận] số chỗ & mái che.'},
- {id:'play',name:'Khu chơi thiếu nhi (sân cát)',kind:'other',rects:[[18,14,9,8]],area:'80 m² (phối cảnh)',fn:'Sân cát 80 m².',note:'Cần quy định an toàn & độ tuổi.'},
- {id:'park',name:'Bãi xe',kind:'other',rects:[[-14,-6,12,12]],area:'100 m² (phối cảnh)',fn:'Đường vào + bãi xe phía Tây.',note:'Lối nội bộ dẫn tới Kho/Bếp phía sau.'}
+ {id:'bar',name:'Quầy island (Bar)',kind:'gather',lp:[[2.24,6.6],[5.74,6.6],[5.74,9.4],[2.24,9.4]],area:'3,5 × 2,8 m = 9,8 m²',
+  fn:'Thu ngân + POS (đầu phải), máy pha espresso + 2 máy xay (mặt Bắc), bàn lạnh 2 cánh kính + bếp 2 lò + chậu (mặt Nam), thùng đá, lọc nước, máy xay sinh tố.',
+  note:'Bản vẽ chi tiết chia chiều sâu 2,8 m = 1,45 + 0,70 + 0,65 m: lối vào quầy phía Tây chỉ ≈ 0,7 m và lòng quầy ≈ 1,4 m — hẹp cho 2 barista + thu ngân. [Cần team xác nhận trên bản CAD].'},
+ {id:'hall',name:'Hall khách trong nhà',kind:'gather',lp:[[0,0],[8,0],[8,11],[0,11]],area:'8 × 11 m = 88 m² (thông tầng, mái đầu hồi cao 8 m)',
+  fn:'Khu khách 40 chỗ (theo KD): bàn dài 8 chỗ, bồn cây trung tâm, bàn 4 chỗ, bàn bistro, băng ghế sát tường Đông, ghế đẩu quanh quầy; cầu thang xoắn thép đỏ lên tầng 2 ở góc Tây-Nam.',
+  note:'Cửa chính ở đầu hồi dưới bản vẽ (rộng ≈ 1,25 m); đầu hồi trên có 2 cửa kính. Tường kính + bê tông, trần cao → dội âm, nắng nóng: cần giải pháp làm mát/âm thanh. Hall xoay 20° so với trục cánh nhà.'},
+ {id:'deck',name:'Hiên ngoài trời có mái (deck)',kind:'gather',lp:[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,0],[0,0]],area:'≈ 56 m² (hiên 3 m ôm cạnh dưới và cạnh Đông hall)',
+  fn:'Chỗ ngồi ngoài trời 40 chỗ theo KD; hiên mái tôn, lan can, cây + ghế băng.',note:'Bản vẽ chỉ ghi dải 3.000 mm quanh hall (8.000 + 3.000 = 11.000; 14.000 = 3.250 + 7.750 + 3.000). Số chỗ & mái che: [Cần team xác nhận].'},
+ {id:'bep',name:'Bếp',kind:'gather',rects:[[9.3,0,2.7,5.9]],area:'≈ 16 m² (2,7 × 5,9 m, tính từ bản vẽ); phối cảnh ghi 30 m²',
+  fn:'Bàn soạn thức ăn (đầu Bắc), bếp, tủ đông nằm, tủ mát, chậu rửa.',note:'Lệch số liệu giữa 2 bản vẽ — chốt diện tích thực. Cửa Bếp mở ra phía dưới bản vẽ; lối ra món đi qua quầy photobooth về phía hall.'},
+ {id:'kho',name:'Kho SUNDAY (dùng chung)',kind:'shared',rects:[[0,0,4.5,4.3]],area:'4,5 × 4,3 m ≈ 19 m²',fn:'Kho hàng SUNDAY — GATHER chưa có kho riêng trong bản vẽ thi công.',note:'[Cần team xác nhận] chia kho cho GATHER (khô + lạnh).'},
+ {id:'nv',name:'Nhân viên / thay đồ',kind:'shared',rects:[[4.5,0,1.6,3.0]],area:'≈ 5 m² (1,6 × 3,0 m)',fn:'Phòng nhân viên, tủ cá nhân.',note:'Nhỏ so với 19 nhân sự/2 điểm. [Cần team xác nhận kích thước]'},
+ {id:'sunday',name:'SUNDAY in Hội An (retail)',kind:'other',rects:[[4.5,3.0,7.46,6.8],[6.1,0,3.1,3.0]],area:'≈ 60 m² (7,46 × 6,8 m + dải 3,1 × 3,0 m)',fn:'Cửa hàng SUNDAY (quầy 2,9 × 1,6 m), photobooth, thay đồ; phía trên là phòng tầng 2 7,46 × 7,0 m.',note:'Ngoài phạm vi GATHER nhưng chung WC, kho, lối đi. Dải 3,1 m phía dưới có dạng cầu thang chữ L [Cần team xác nhận].'},
+ {id:'wc',name:'WC + rửa tay',kind:'gather',pl:[[12.0,0],[15.53,0],[14.4,3.2],[12.0,3.2]],area:'≈ 9,5 m² (2 cabin)',fn:'2 WC; bồn rửa tay phía ngoài (dưới bản vẽ); bể tự hoại (BTH) ngay phía dưới.',note:'Phối cảnh ghi 17 m² — lệch với bản vẽ thi công.'},
+ {id:'play',name:'Khu chơi thiếu nhi (sân cát)',kind:'other',rects:[[28,-1,9,8.9]],area:'80 m² (phối cảnh)',fn:'Sân cát 80 m².',note:'Vị trí theo phối cảnh (phía Đông hall). Cần quy định an toàn & độ tuổi.'},
+ {id:'park',name:'Bãi xe',kind:'other',rects:[[-18,12,12,8.5]],area:'100 m² (phối cảnh)',fn:'Bãi ô tô + xe máy; lối vào từ đường phía Tây.',note:'Vị trí theo phối cảnh tổng thể (góc Tây-Bắc khu đất). [Cần team xác nhận]'}
 ];
 /* tầng 2 (mô tả) */
 const FLOOR2 = [['Workshop 1','36 m²'],['Workshop 2','35 m²'],['Ban công (balcony)','25 m²'],['Hành lang / lounge nhìn xuống hall','40 m²'],['Kho','5 m²']];
@@ -518,22 +533,22 @@ const EQUIP = [
 /* ---- Move-in 3D: đối tượng, giai đoạn, thứ tự ---- */
 // [id, tên, stage(1..3), layer(bar|furn), kích thước m (w,h,d), vị trí local hall (u,v) hoặc world, ghi chú lọt cửa]
 const MOVEIN = [
- ['mi1','Quầy island 3,5×2,8 (module)',1,'bar','hall',[4.0,3.2],'Lắp module tại chỗ — không lọt nguyên khối qua cửa 1,3 m'],
- ['mi2','Quầy bếp + bàn soạn thức ăn inox',1,'bar','world',[10.4,7.6],'Vào qua lối nội bộ phía sau (Kho SUNDAY → Bếp)'],
- ['mi3','Bồn cây trung tâm',1,'furn','hall',[4.0,8.0],'Đưa bằng pallet qua cửa Bắc 1,3 m'],
- ['mi4','Băng ghế cố định (tường Đông)',1,'furn','hall',[10.4,7.0],'Lắp sát tường — bảo vệ sàn bằng tấm lót'],
- ['mi5','Quầy photobooth + backdrop',1,'furn','world',[12.4,5.0],'Cạnh lối ra món — chừa lối ≥0,9 m'],
- ['mi6','Máy pha + 2 máy xay',2,'bar','hall',[4.7,2.5],'Nhẹ: vào sau khi quầy hoàn thiện'],
- ['mi7','Bàn lạnh 2 cánh kính',2,'bar','hall',[3.2,2.6],'Phải vào TRƯỚC khi đóng mặt quầy'],
- ['mi8','Máy làm đá + thùng đá',2,'bar','hall',[5.5,3.2],'Nặng 60–90 kg: dùng xe đẩy'],
- ['mi9','Máy xay sinh tố + chậu đôi + RO',2,'bar','hall',[3.6,3.9],'Nối nước/thoát trước khi bật'],
- ['mi10','Tủ mát + tủ đông nằm + bếp 4 lò',2,'bar','world',[13.4,8.4],'Chờ 24 giờ trước khi bật'],
- ['mi11','Đèn vòng + quạt HVLS',2,'bar','hall',[4.0,4.0],'Lắp bằng giàn giáo trước khi đặt bàn ghế'],
- ['mi12','Bàn dài 8 chỗ + ghế',3,'furn','hall',[4.0,9.2],'Ghế/bàn bọc góc khi vận chuyển'],
- ['mi13','Bàn 4 chỗ ×3 + ghế',3,'furn','hall',[7.4,7.0],''],
- ['mi14','Bàn bistro 2 chỗ + ghế đẩu đỏ quanh quầy',3,'furn','hall',[8.8,4.0],''],
- ['mi15','Bàn ghế ngoài trời (deck)',3,'furn','world',[32.0,8.0],'Dùng lại ghế/bàn ngoài trời 2023 nếu phù hợp'],
- ['mi16','Cây xanh, decor, signage',3,'furn','hall',[1.5,12.5],'Hoàn thiện cuối cùng']
+ ['mi1','Quầy island 3,5×2,8 (module)',1,'bar','hall',[3.99,8.0],'Lắp module tại chỗ — không lọt nguyên khối qua cửa chính ≈ 1,25 m'],
+ ['mi2','Quầy bếp + bàn soạn thức ăn inox',1,'bar','world',[11.1,5.5],'Vào qua cửa Bếp (mở ra phía dưới bản vẽ) hoặc qua khu SUNDAY'],
+ ['mi3','Bồn cây trung tâm',1,'furn','hall',[4.85,3.0],'Đưa bằng pallet qua cửa chính ≈ 1,25 m'],
+ ['mi4','Băng ghế cố định (tường Đông)',1,'furn','hall',[7.7,4.6],'Lắp sát tường kính phía Đông — bảo vệ sàn bằng tấm lót'],
+ ['mi5','Quầy photobooth + backdrop',1,'furn','world',[10.8,7.3],'Cạnh lối ra món — chừa lối ≥0,9 m'],
+ ['mi6','Máy pha + 2 máy xay',2,'bar','hall',[4.7,9.15],'Nhẹ: vào sau khi quầy hoàn thiện'],
+ ['mi7','Bàn lạnh 2 cánh kính',2,'bar','hall',[3.45,7.5],'Phải vào TRƯỚC khi đóng mặt quầy'],
+ ['mi8','Máy làm đá + thùng đá',2,'bar','hall',[4.6,7.55],'Nặng 60–90 kg: dùng xe đẩy'],
+ ['mi9','Máy xay sinh tố + chậu đôi + RO',2,'bar','hall',[3.5,8.45],'Nối nước/thoát trước khi bật'],
+ ['mi10','Tủ mát + tủ đông nằm + bếp 4 lò',2,'bar','world',[10.6,2.6],'Chờ 24 giờ trước khi bật'],
+ ['mi11','Đèn vòng + quạt HVLS',2,'bar','hall',[3.99,8.0],'Lắp bằng giàn giáo trước khi đặt bàn ghế'],
+ ['mi12','Bàn dài 8 chỗ + ghế',3,'furn','hall',[2.7,5.0],'Ghế/bàn bọc góc khi vận chuyển'],
+ ['mi13','Bàn 4 chỗ ×3 + ghế',3,'furn','hall',[5.8,1.0],''],
+ ['mi14','Bàn bistro 2 chỗ + ghế đẩu đỏ quanh quầy',3,'furn','hall',[3.99,5.05],''],
+ ['mi15','Bàn ghế ngoài trời (hiên Đông)',3,'furn','hall',[9.5,1.2],'Dùng lại ghế/bàn ngoài trời 2023 nếu phù hợp'],
+ ['mi16','Cây xanh, decor, signage',3,'furn','hall',[1.3,10.4],'Hoàn thiện cuối cùng']
 ];
 
 /* ---- Nhân sự ---- */
@@ -926,12 +941,12 @@ function viewHR(){
 const VIEWS={home:()=>viewHome(),overview:viewOverview,ops:viewOps,hr:viewHR};
 let LAST3D='';
 const is3D=()=>TAB==='timeline'||(TAB==='plan'&&(SUB.plan||'3d')==='3d');
-function render(){ runEngine(); updateHeaderStats(); buildHeader(); document.body.dataset.tab=TAB; document.body.dataset.sub=SUB[TAB]||''; hint3D();
+function render(){ runEngine(); updateHeaderStats(); buildHeader(); document.body.dataset.tab=TAB; document.body.dataset.sub=SUB[TAB]||''; hint3D(); setTimeout(()=>typeof fitView==='function'&&fitView(),0);
   const f=is3D(); document.body.classList.toggle('full',f); const root=$('#view');
   if(f){ root.innerHTML=''; const mod=TAB==='timeline'?TL:Scene3D;
     if(LAST3D!==TAB){ if(LAST3D){(LAST3D==='timeline'?TL:Scene3D).leave()} LAST3D=TAB; UI.closeDrawer(); mod.enter(); } else mod.refresh(); return; }
   if(LAST3D){ (LAST3D==='timeline'?TL:Scene3D).leave(); LAST3D=''; UI.closeDrawer(); }
-  GL.use('bg'); const fn=VIEWS[TAB]; root.innerHTML=fn?guideHtml(TAB)+fn():''; tickClock(); }
+  GL.use('bg'); const fn=VIEWS[TAB]; root.innerHTML=fn?guideHtml(guideKey())+fn():''; tickClock(); }
 function nav(h){ location.hash=h; }
 function route(){ let [tab,sub]=(location.hash||'#home').slice(1).split('/'); if(tab==='brand'){tab='ops';sub='brand'}
   if(!TABS.some(t=>t[0]===tab))tab='home'; TAB=tab; if(SUBS[tab])SUB[tab]=(sub&&SUBS[tab].some(x=>x[0]===sub))?sub:SUBS[tab][0][0];
@@ -984,7 +999,7 @@ function orderState(i){ if(!buys(i)||buyIdx(i)>=2) return ''; const d=orderBy(i)
 function procSummary(){ const s={ tot:0, byTag:{reuse:[0,0],new:[0,0],upgrade:[0,0],cut:[0,0]}, est:0, nop:0, over:0, got:0, buyN:0 };
   ITEMS.forEach(i=>{const t=tagOf(i); if(i.src==='2023'){s.tot+=i.amt; s.byTag[t][1]+=i.amt;} s.byTag[t][0]++; s.est+=costOf(i); if(noPrice(i))s.nop++; if(orderState(i)==='over')s.over++; if(buys(i)){s.buyN++; if(buyIdx(i)===3)s.got++}}); return s; }
 function filteredItems(){ let l=ITEMS.filter(i=>(!PF.cat||i.cat===PF.cat)&&(!PF.hideCut||PF.tag==='cut'||tagOf(i)!=='cut')&&(!PF.tag||tagOf(i)===PF.tag)&&(!PF.buy||String(buyIdx(i))===PF.buy)&&(!PF.q||i.name.toLowerCase().includes(PF.q.toLowerCase())));
-  if(PF.sort==='amt')l.sort((a,b)=>(b.amt||0)-(a.amt||0)); else if(PF.sort==='dl')l.sort((a,b)=>orderBy(a)-orderBy(b)); else if(PF.sort==='gap')l.sort((a,b)=>(b.src==='gap')-(a.src==='gap')); return l; }
+  if(PF.sort==='amt')l.sort((a,b)=>(b.amt||0)-(a.amt||0)); else if(PF.sort==='dl'){ const k=i=>buys(i)?orderBy(i):9e9; l.sort((a,b)=>k(a)-k(b)); } else if(PF.sort==='gap')l.sort((a,b)=>(b.src==='gap')-(a.src==='gap')); return l; }
 function itemRow(i){ const t=tagOf(i), L=t==='reuse'?BUY_LABELS.reuse:BUY_LABELS.buy, os=orderState(i);
   return `<tr class="${i.src==='gap'?'gap':''}"><td class="mono">${i.id}</td><td><b>${esc(i.name)}</b>${i.n>1?` <small class="muted">(${i.n} dòng gộp)</small>`:''}${i.src==='gap'?' <span class="tg red-o">Thiếu so với bản vẽ</span>':''}<div class="dod">${esc(i.why)}</div></td><td>${esc(CCDC.cats[i.cat].name)}</td>
   <td class="r">${i.amt==null?'<span class="tg gray">[Cần báo giá]</span>':money(i.amt)}</td>
@@ -1015,22 +1030,22 @@ function quoteModal(id){ const i=ITEMS.find(x=>x.id===id); const q=S.quotes[id]|
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nhà cung cấp</th><th>Giá (đ)</th><th>Lead time (ngày)</th><th>Bảo hành</th><th>Ghi chú</th><th></th></tr></thead><tbody>${[0,1,2].map(k=>`<tr><td><input class="inp" data-act="q" data-id="${id}" data-k="${k}" data-f="v" value="${esc(q[k].v||'')}" placeholder="[Nhập NCC ${k+1}]"></td><td><input class="inp" data-act="q" data-id="${id}" data-k="${k}" data-f="price" value="${esc(q[k].price||'')}"></td><td><input class="inp xs" data-act="q" data-id="${id}" data-k="${k}" data-f="lead" value="${esc(q[k].lead||'')}"></td><td><input class="inp sm" data-act="q" data-id="${id}" data-k="${k}" data-f="warr" value="${esc(q[k].warr||'')}"></td><td><input class="inp" data-act="q" data-id="${id}" data-k="${k}" data-f="note" value="${esc(q[k].note||'')}"></td><td><button class="btn sm" data-act="qpick" data-id="${id}" data-k="${k}">Chọn → Đã báo giá</button></td></tr>`).join('')}</tbody></table></div><p class="sm muted">Lead time cần ≤ ${(CAT_LOGIC[i.cat]||{}).lead||'?'} ngày để kịp ${fmt(dn((CAT_LOGIC[i.cat]||CAT_LOGIC.KHAC).need))} (Tết đã tính vào deadline).</p>`,'wide'); }
 
 /* ---- Tab 2: Mặt bằng ---- */
-function zonePolys(z){ const P=[]; if(z.poly==='hall') P.push(z.lp.map(([u,v])=>hallXZ(u,v))); (z.rects||[]).forEach(([x,y,w,h])=>P.push([[x,y],[x+w,y],[x+w,y+h],[x,y+h]])); return P; }
 const KIND_FILL={gather:'#C46D5E55',shared:'#6B806855',other:'#c9c5bc66'};
 function zoneSVG(sel){ let g='';
-  ZONES.slice().sort((a,b)=>(a.id==='bar')-(b.id==='bar')).forEach(z=>zonePolys(z).forEach(p=>{const cx=p.reduce((a,q)=>a+q[0],0)/p.length, cy=p.reduce((a,q)=>a+q[1],0)/p.length;
-    g+=`<g data-act="zone" data-id="${z.id}" class="zn ${sel===z.id?'sel':''}"><polygon points="${p.map(q=>q.join(',')).join(' ')}" fill="${KIND_FILL[z.kind]}" stroke="${z.kind==='gather'?'#C46D5E':'#8d8b86'}" stroke-width="0.12"/><text x="${cx}" y="${cy}" text-anchor="middle" font-size="0.85">${esc(z.name.split(' (')[0])}</text></g>`}));
-  const bar=ZONES.find(z=>z.id==='bar'); const sp=hallXZ(1.5,9.5);
-  return `<svg viewBox="-15 -9 52 33" class="zsvg"><rect x="-15" y="-9" width="52" height="33" fill="#f3efe8"/>${g}<circle cx="${sp[0]}" cy="${sp[1]}" r="1.1" fill="none" stroke="#a33" stroke-width="0.15"/><text x="${sp[0]}" y="${sp[1]+0.3}" text-anchor="middle" font-size="0.6" fill="#a33">Thang xoắn</text>
-  <line x1="-12" y1="-6.5" x2="-12" y2="-8.3" stroke="#1F1E1C" stroke-width="0.15"/><text x="-12" y="-6.0" font-size="0.7" text-anchor="middle">B ↑</text><line x1="-14" y1="22.4" x2="-4" y2="22.4" stroke="#1F1E1C" stroke-width="0.15"/><text x="-9" y="23.3" font-size="0.7" text-anchor="middle">10 m</text></svg>`; }
+  const LB={bar:'Quầy',hall:'Hall khách',deck:'Hiên ngoài trời',bep:'Bếp',kho:'Kho',nv:'NV',sunday:'SUNDAY',wc:'WC',play:'Sân cát',park:'Bãi xe'}, LP={hall:hallXZ(5,3.8),deck:hallXZ(5.5,-1.5)};
+  ZONES.slice().sort((a,b)=>(a.id==='bar')-(b.id==='bar')).forEach(z=>{ const ps=zonePolys(z); const c0=ps[0]; const cx=LP[z.id]?LP[z.id][0]:c0.reduce((a,q)=>a+q[0],0)/c0.length, cy=LP[z.id]?LP[z.id][1]:c0.reduce((a,q)=>a+q[1],0)/c0.length;
+    g+=`<g data-act="zone" data-id="${z.id}" class="zn ${sel===z.id?'sel':''}">${ps.map(p=>`<polygon points="${p.map(q=>q.join(',')).join(' ')}" fill="${KIND_FILL[z.kind]}" stroke="${z.kind==='gather'?'#C46D5E':'#8d8b86'}" stroke-width="0.12"/>`).join('')}<text x="${cx}" y="${cy}" text-anchor="middle" font-size="${z.id==='nv'||z.id==='wc'?0.6:0.8}">${esc(LB[z.id]||z.name)}</text></g>`; });
+  const sp=hallXZ(1.25,2.1); const lot=LOT.map(([x,y])=>x+','+(-y)).join(' ');
+  return `<svg viewBox="-20 -23 62 26" class="zsvg"><rect x="-20" y="-23" width="62" height="26" fill="#f3efe8"/><polygon points="${lot}" fill="#fbf9f4" stroke="#8d8b86" stroke-width="0.12" stroke-dasharray="0.5 0.3"/>${g}<circle cx="${sp[0]}" cy="${sp[1]}" r="1.1" fill="none" stroke="#a33" stroke-width="0.15"/><text x="${sp[0]-0.4}" y="${sp[1]-1.5}" text-anchor="middle" font-size="0.6" fill="#a33">Thang xoắn</text>
+  <line x1="-17" y1="-19.5" x2="-17" y2="-21.5" stroke="#1F1E1C" stroke-width="0.15"/><text x="-17" y="-18.8" font-size="0.7" text-anchor="middle">↑ trên bản vẽ</text><line x1="-18" y1="1.6" x2="-8" y2="1.6" stroke="#1F1E1C" stroke-width="0.15"/><text x="-13" y="2.5" font-size="0.7" text-anchor="middle">10 m</text></svg>`; }
 function zoneDetail(id){ const z=ZONES.find(x=>x.id===id)||ZONES[0]; return `<h3>${esc(z.name)}</h3><p><b>Diện tích:</b> ${esc(z.area)}</p><p><b>Công năng:</b> ${esc(z.fn)}</p><p class="note">${esc(z.note)}</p>`; }
 function viewPlan(){ const sub=SUB.plan||'zone';
   const nav=[['zone','Phân khu & công năng'],['seq','Thứ tự đưa đồ vào'],['tech','Thông số kỹ thuật'],['3d','Mô hình 3D tương tác']].map(([k,v])=>`<a href="#plan/${k}" class="stab ${sub===k?'on':''}">${v}</a>`).join('');
   let body=''; if(sub==='zone') body=`<div class="grid2 map"><div class="card flush">${zoneSVG(S.ui.zone)}</div><div class="card" id="zone-detail">${zoneDetail(S.ui.zone||'bar')}</div></div>
-   <div class="note-box">Sơ đồ dựng từ kích thước trên bản vẽ thi công 19/12/2026 (hall 11×14 m xoay ≈25°, quầy 3,5×2,8 m, mặt cắt cao 8 m); vị trí chi tiết sai số ≈ ±0,5 m. Phần "Lối đi vận hành": (1) khách vào từ cửa Bắc hall 1,3 m; (2) giao hàng/nhân viên đi lối nội bộ phía Tây vào Kho SUNDAY → Bếp; (3) ra món từ Bếp qua chân cầu thang xoắn + photobooth. <b>[Cần team xác nhận trên CAD]</b>.</div>
+   <div class="note-box">Sơ đồ dựng lại từ bản vẽ thi công 19/12/2026 (các mặt bằng T1, T2, mái, mặt đứng, vị trí cấp điện/nước): hall 8×11 m xoay 20° so với trục cánh nhà, hiên mái tôn 3 m ôm cạnh dưới và cạnh Đông, quầy island 3,5×2,8 m, cánh nhà 11,96 m (kho SUNDAY 4,5×4,3, nhân viên 1,6, khu SUNDAY 7,46) với phòng tầng 2 7,46×7,0 m; sai số vị trí chi tiết ≈ ±0,3 m. Lối đi vận hành: (1) khách vào cửa chính hall ≈ 1,25 m ở đầu hồi dưới bản vẽ; (2) giao hàng đi cửa Bếp / kho phía dưới bản vẽ; (3) ra món từ cửa Đông của Bếp sang hall qua photobooth. Bãi xe, sân cát đặt theo phối cảnh. <b>[Cần team xác nhận trên CAD]</b>.</div>
    <h3>Tầng 2 (phối cảnh 03/12)</h3><div class="chips">${FLOOR2.map(f=>`<span class="chip"><b>${f[0]}</b> ${f[1]}</span>`).join('')}</div>
    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Zone</th><th>Diện tích</th><th>Công năng</th><th>Lưu ý</th></tr></thead><tbody>${ZONES.map(z=>`<tr data-act="zone" data-id="${z.id}"><td><b>${esc(z.name)}</b></td><td>${esc(z.area)}</td><td>${esc(z.fn)}</td><td>${esc(z.note)}</td></tr>`).join('')}</tbody></table></div>`;
-  else if(sub==='seq') body=`<div class="note-box"><b>Nguyên tắc:</b> đồ nặng/cố định & hệ thống điện nước → quầy kệ, bàn ghế → máy móc pha chế/lạnh → CCDC nhỏ & decor. Không đưa bàn ghế trước khi xong máy nặng và đèn/HVLS (giàn giáo làm trầy sàn). Trải tấm lót sàn khu đường đi; bọc góc tường và cột kính. Xem mô phỏng ở tab 3D.</div>`+[1,2,3].map(n=>`<h3>Đợt ${n}: ${['Quầy kệ cố định','Máy móc nặng','Bàn ghế & decor'][n-1]}</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Hạng mục</th><th>Lối đưa vào / lưu ý lọt cửa</th></tr></thead><tbody>${MOVEIN.filter(m=>m[2]===n).map((m,k)=>`<tr><td>${k+1}</td><td><b>${esc(m[1])}</b></td><td>${esc(m[6]||'—')}</td></tr>`).join('')}</tbody></table></div>`).join('')+`<div class="note-box">Cửa hall phía Bắc: khoảng 1.300 mm (số đo trên mặt bằng; cửa 3 cánh trên mặt đứng có thể rộng hơn — <b>[Cần team xác nhận]</b>).</div>`;
+  else if(sub==='seq') body=`<div class="note-box"><b>Nguyên tắc:</b> đồ nặng/cố định & hệ thống điện nước → quầy kệ, bàn ghế → máy móc pha chế/lạnh → CCDC nhỏ & decor. Không đưa bàn ghế trước khi xong máy nặng và đèn/HVLS (giàn giáo làm trầy sàn). Trải tấm lót sàn khu đường đi; bọc góc tường và cột kính. Xem mô phỏng ở tab 3D.</div>`+[1,2,3].map(n=>`<h3>Đợt ${n}: ${['Quầy kệ cố định','Máy móc nặng','Bàn ghế & decor'][n-1]}</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Hạng mục</th><th>Lối đưa vào / lưu ý lọt cửa</th></tr></thead><tbody>${MOVEIN.filter(m=>m[2]===n).map((m,k)=>`<tr><td>${k+1}</td><td><b>${esc(m[1])}</b></td><td>${esc(m[6]||'—')}</td></tr>`).join('')}</tbody></table></div>`).join('')+`<div class="note-box">Cửa chính hall: khoảng 1.250 mm (đo trên mặt bằng T1; cửa 3 cánh trên mặt đứng có thể rộng hơn — <b>[Cần team xác nhận]</b>).</div>`;
   else if(sub==='tech') body=`<div class="note-box warn">Thông số điện/nước/kích thước dưới đây là <b>giá trị tham khảo điển hình</b> để lập M&E sơ bộ — <b>chốt theo datasheet model thật</b>. Điện 1 pha/3 pha của đầu nối thành phố: <b>[Cần team xác nhận]</b>.</div><div class="tbl-wrap"><table class="tbl tech"><thead><tr><th>Thiết bị</th><th>Vị trí</th><th>Kích thước</th><th>Điện</th><th>Cấp / thoát nước</th><th>Thông gió / treo</th><th>Lọt cửa</th><th>Ghi chú</th></tr></thead><tbody>${EQUIP.map(r=>`<tr>${r.map((c,k)=>`<td>${k===0?'<b>'+esc(c)+'</b>':esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   else body=`<div id="sc-root" class="sc-root"></div>`;
   return `<div class="stabs">${nav}</div>${body}`; }
@@ -1082,13 +1097,22 @@ const GUIDES={
  ops:['Vận hành & Marketing','Checklist việc phải xong trước khi mở cửa, bộ nhận diện thương hiệu và kế hoạch marketing.',
   ['Mỗi nhóm việc có thể mở ra hoặc thu lại. Nhóm chưa xong tự mở sẵn.','Tick ô vuông đầu dòng khi việc đã xong; thanh tiến độ phía trên tự cập nhật.','Chuyển giữa Vận hành, Branding, Marketing bằng ba nút ở thanh phía trên.']]
 };
+Object.assign(GUIDES,{
+ 'plan/zone':['Phân khu & công năng','Sơ đồ mặt bằng dựng lại từ bản vẽ thi công: mỗi khu có diện tích và công năng.',['Bấm vào một khu trên sơ đồ hoặc một dòng trong bảng để xem chi tiết.','Màu đỏ là khu GATHER dùng, xanh là khu dùng chung với SUNDAY, xám là khu ngoài phạm vi.','Chỗ ghi [Cần team xác nhận] là số liệu hai bản vẽ chưa khớp.']],
+ 'plan/seq':['Thứ tự đưa đồ vào','Trình tự đưa thiết bị và nội thất vào quán theo 3 đợt, kèm lưu ý lọt cửa.',['Làm đúng thứ tự: quầy kệ cố định, máy móc nặng, rồi bàn ghế và decor.','Xem mô phỏng từng đợt ở tab "Mô hình 3D".']],
+ 'plan/tech':['Thông số kỹ thuật','Điện, nước, kích thước và yêu cầu lắp đặt của các thiết bị lớn.',['Thông số là giá trị tham khảo điển hình, cần chốt theo datasheet của model thật.','Dùng bảng này để báo kỹ sư điện nước chuẩn bị đầu chờ trước khi đưa máy vào.']],
+ 'ops/brand':['Branding','Việc liên quan đến thương hiệu của quán.',['Tick ô đầu dòng khi việc đã xong; thanh tiến độ phía trên tự cập nhật.','Chuyển sang Vận hành hoặc Marketing bằng ba nút ở thanh phía trên.']],
+ 'ops/mkt':['Marketing','Kế hoạch marketing trước và sau khai trương.',['Tick ô đầu dòng khi việc đã xong; thanh tiến độ phía trên tự cập nhật.','Chuyển sang Vận hành hoặc Branding bằng ba nút ở thanh phía trên.']]
+});
+const guideKey=()=>{ const k=TAB+'/'+(SUB[TAB]||''); return GUIDES[k]?k:TAB; };
 const DEPT_TAB={PM:'overview',KT:'plan',ME:'plan',MS:'proc',NS:'hr',VH:'ops',PL:'overview',IT:'ops',MK:'ops'};
 const guideSeen=k=>!!(S.ui.gd&&S.ui.gd[k]);
 function guideHtml(k){ const g=GUIDES[k]; if(!g)return '';
   if(guideSeen(k)) return `<button class="guide-min" data-act="guide-show" data-k="${k}">ⓘ Trang này để làm gì?</button>`;
   return `<div class="guide glass"><span class="gi">ⓘ</span><div class="gb"><b>${esc(g[0])}</b> — ${esc(g[1])}<ul>${g[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><button class="btn sm" data-act="guide-hide" data-k="${k}">Đã hiểu</button></div>`; }
 function hint3D(){ const el=$('#hint'); if(!el)return; const k=TAB==='timeline'?'timeline':'plan';
-  if(!is3D()||guideSeen(k+'3d')||document.body.classList.contains('pres')){el.hidden=true;return;}
+  if(!is3D()||document.body.classList.contains('pres')){el.hidden=true;return;}
+  if(guideSeen(k+'3d')){ el.hidden=false; el.classList.add('min'); el.innerHTML=`<button class="hmin" data-act="hint-show" data-k="${k}3d">ⓘ Cách dùng trang này</button>`; return; } el.classList.remove('min');
   const g=GUIDES[k]; el.hidden=false; el.innerHTML=`<span><b>${esc(g[0])}:</b> ${esc(g[2][0])}</span><button data-act="hint-hide" data-k="${k}3d" aria-label="Đóng gợi ý">✕</button>`; }
 
 function myTasks(){ const me=S.ui.me||'', td=today();
@@ -1109,8 +1133,8 @@ function viewHome(){
   const chips=`<button class="chipbtn ${!me?'on':''}" data-act="me" data-k="">Toàn dự án</button>`+Object.entries(DEPTS).map(([k,v])=>`<button class="chipbtn ${me===k?'on':''}" data-act="me" data-k="${k}">${esc(v)}</button>`).join('');
   const tiles=[['overview','Lịch tổng','Xem tất cả đầu việc theo tuần. Thanh đỏ là việc then chốt.'],['timeline','Hành trình 3D','5 chặng đến ngày khai trương. Bấm một trạm để xem việc, ngân sách, file.'],['plan','Mặt bằng 3D','Quán dạng 3D: xếp nhân sự theo ca, xem thứ tự đưa đồ vào.'],['proc','Mua sắm','Mua gì, bao nhiêu tiền, phải đặt hàng trước ngày nào.'],['hr','Nhân sự','Cần bao nhiêu người mỗi ca, ai mượn từ moments, lịch tuyển.'],['ops','Vận hành & MKT','Checklist trước khai trương, thương hiệu, kế hoạch marketing.']]
    .map(t=>`<a class="tile glass ${me&&DEPT_TAB[me]===t[0]?'rec':''}" href="#${t[0]}">${me&&DEPT_TAB[me]===t[0]?'<em>Gợi ý cho bạn</em>':''}<b>${t[1]}</b><span>${t[2]}</span><i>Mở →</i></a>`).join('');
-  const head=me?`Việc của ${esc(DEPTS[me])} trong 7 ngày tới`:'Việc cần chú ý nhất toàn dự án';
-  const list=shown.length?shown.map(todoRow).join(''):`<p class="muted">Không có việc nào đến hạn trong 7 ngày tới. Bấm "Lịch tổng" để xem phần còn lại.</p>`;
+  const head=me?`Việc của ${esc(DEPTS[me])} cần làm ngay`:'Việc cần chú ý nhất toàn dự án';
+  const list=shown.length?shown.map(todoRow).join(''):`<p class="muted">Không có việc nào cần làm ngay (trễ, đang làm hoặc bắt đầu trong 7 ngày tới). Bấm "Lịch tổng" để xem phần còn lại.</p>`;
   return `<section class="home-hero"><div class="glass card hello"><h1>GATHER khai trương sau <em>${left}</em> ngày</h1>
    <p class="lead">Web này trả lời 3 câu cho cả team: <b>việc gì cần làm</b>, <b>ai làm</b>, <b>hạn khi nào</b>. Dữ liệu là kế hoạch ban đầu của tư vấn, team cập nhật dần.</p>
    <ol class="three"><li><b>Chọn bộ phận của bạn</b><span>ngay bên dưới</span></li><li><b>Làm các việc trong danh sách</b><span>bấm "Bắt đầu" khi làm, "Xong" khi xong</span></li><li><b>Cuối ngày cập nhật</b><span>để cả team thấy tiến độ thật</span></li></ol></div>
@@ -1142,6 +1166,7 @@ document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); 
   else if(a==='guide-show'){if(S.ui.gd)delete S.ui.gd[k];save();render();}
   else if(a==='guide-reset'){S.ui.gd={};save();closeModal();render();}
   else if(a==='hint-hide'){(S.ui.gd=S.ui.gd||{})[k]=1;save();hint3D();}
+  else if(a==='hint-show'){if(S.ui.gd)delete S.ui.gd[k];save();hint3D();}
   else if(a==='help')helpModal();
 });
 
@@ -1211,15 +1236,15 @@ const Scene3D=(()=>{
   const C={conc:0xCFC7BB,conc2:0xB9B0A3,wood:0xB89A78,wood2:0x8B7357,inox:0xC4C2BC,steel:0x4A4642,red:0xB5483C,roof:0xB8604F,sage:0x6B8068,leaf:0x7D9A6F,glass:0xBFD0CF,sand:0xD8C9A5,asph:0x8E887F,white:0xF3EEE6};
   const LAY=[['walls','Tường & Mái','#8d8b86'],['bar','Quầy Bar & Bếp','#C46D5E'],['furn','Bàn ghế & Decor','#B89365'],['flow','Đường di chuyển Flow','#6B8068'],['util','Thiết bị điện/nước','#6f8f93']];
   const layers=()=>S.ui.layers||(S.ui.layers={walls:true,bar:true,furn:true,flow:false,util:false});
-  const mkLayer=n=>{const g=new THREE.Group(); const w=new THREE.Group(),h=new THREE.Group(); h.position.set(HALL.tl[0],0,HALL.tl[1]); h.rotation.y=HALL.rot; g.add(w,h); g.w=w; g.h=h; g.name=n; sc.add(g); return g;};
+  const mkLayer=n=>{const g=new THREE.Group(); const w=new THREE.Group(),h=new THREE.Group(); h.position.set(HALL.tl[0],0,-HALL.tl[1]); h.scale.set(1,1,-1); h.rotation.y=HALL.rot; g.add(w,h); g.w=w; g.h=h; g.name=n; sc.add(g); return g;};
   const B=(w,h,d,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y+h/2,z); o.castShadow=true; o.receiveShadow=true; par&&par.add(o); return o;};
   const CY=(r,h,m,x,y,z,par,seg=20)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m); o.position.set(x,y+h/2,z); o.castShadow=true;o.receiveShadow=true; par&&par.add(o); return o;};
   const SP=(r,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m); o.position.set(x,y,z); o.castShadow=true; par&&par.add(o); return o;};
   const hxz=(u,v,y=0)=>{const p=hallXZ(u,v); return new THREE.Vector3(p[0],y,p[1]);};
   const ZSTAT=z=>{const ids=ZMI[z]||[]; const m=S.mi||{}; return {n:ids.length,d:ids.filter(i=>m[i]).length}};
   const ZMI={bar:['mi1','mi6','mi7','mi8','mi9','mi11'],hall:['mi3','mi4','mi5','mi12','mi13','mi14','mi16'],bep:['mi2','mi10'],deck:['mi15']};
-  const ANCH={espresso:{h:[4.7,3.0],r:.4},prep:{h:[3.5,3.9],r:.35},cashier:{h:[2.9,2.5],r:.3},hall:{h:[5.6,9.6],r:2.4},outdoor:{w:[32.2,7.8],r:2.3},kho:{w:[2.3,7.6],r:.6},bep:{w:[12.4,8.0],r:.9},lounge:{h:[1.1,8.0],y:3.85,r:.5}};
-  const anchor=z=>{const a=ANCH[z]; const p=a.h?hallXZ(a.h[0],a.h[1]):a.w; return new THREE.Vector3(p[0],a.y||0,p[1]);};
+  const ANCH={espresso:{h:[4.8,8.45],r:.35},prep:{h:[3.55,7.7],r:.3},cashier:{h:[5.15,8.0],r:.3},hall:{h:[4.0,4.6],r:2.6},outdoor:{h:[9.5,3.2],r:2.0},kho:{w:[2.2,2.1],r:.8},bep:{w:[10.7,3.0],r:.9},lounge:{w:[8.2,6.3],y:3.85,r:1.6}};
+  const anchor=z=>{const a=ANCH[z]; const p=a.h?hallXZ(a.h[0],a.h[1]):planXZ(a.w[0],a.w[1]); return new THREE.Vector3(p[0],a.y||0,p[1]);};
 
   /* ---- chairs / tables ---- */
   function chair(par,x,z,ry,col=C.red){ const g=new THREE.Group(); B(.4,.05,.4,mat(col),0,.44,0,g); B(.4,.42,.04,mat(col),0,.5,-.18,g); [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]].forEach(([a,b])=>B(.03,.44,.03,mat(C.steel),a,0,b,g)); g.position.set(x,0,z); g.rotation.y=ry; par.add(g); return g; }
@@ -1240,52 +1265,82 @@ const Scene3D=(()=>{
    mi9(){ const g=new THREE.Group(); B(1.2,.9,.6,mat(C.inox),0,0,0,g); B(.4,.04,.4,mat(0xA9A69F),-.25,.9,0,g); CY(.1,.4,mat(C.steel),.35,.9,0,g); B(.35,.5,.35,mat(C.white),.85,0,0,g); return g; },
    mi10(){ const g=new THREE.Group(); const m=mat(C.inox); B(.7,1.8,.7,m,-.8,0,0,g); B(1.4,.85,.7,mat(C.white),.3,0,-.5,g); B(1.0,.9,.7,m,.6,0,.55,g); [[.4,.4],[.8,.4],[.4,.75],[.8,.75]].forEach(([a,b])=>CY(.1,.02,mat(C.steel),.1+a-.4,.9,.2+b-.4,g)); B(1.2,.5,.8,m,.6,1.9,.55,g); return g; },
    mi11(){ const g=new THREE.Group(); const t=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,10,64),mat(0xFFF1D6,{e:0xFFE2B0,ei:.9})); t.rotation.x=Math.PI/2; t.position.y=4.6; g.add(t); [0,2.1,4.2].forEach(a=>{const x=Math.cos(a)*1.5,z=Math.sin(a)*1.5; CY(.01,1.9,mat(C.steel),x,4.65,z,g,4)});
-     const f=new THREE.Group(); f.position.set(1.0,6.55,4.6); CY(.18,.3,mat(C.steel),0,-.15,0,f); const bl=new THREE.Group(); for(let i=0;i<4;i++){const b=B(1.7,.04,.28,mat(C.inox),.95,-.02,0,bl); b.parent.remove(b); const w=new THREE.Group(); w.rotation.y=i*Math.PI/2; w.add(b); bl.add(w);} f.add(bl); g.add(f); spin.push(bl); return g; },
+     const f=new THREE.Group(); f.position.set(0,6.55,-3.6); CY(.18,.3,mat(C.steel),0,-.15,0,f); const bl=new THREE.Group(); for(let i=0;i<4;i++){const b=B(1.7,.04,.28,mat(C.inox),.95,-.02,0,bl); b.parent.remove(b); const w=new THREE.Group(); w.rotation.y=i*Math.PI/2; w.add(b); bl.add(w);} f.add(bl); g.add(f); spin.push(bl); return g; },
    mi12(){ const g=new THREE.Group(); B(.9,.05,3.2,mat(C.wood),0,.72,0,g); [-1.4,1.4].forEach(z=>B(.08,.72,.08,mat(C.steel),0,0,z,g)); [-1.2,-.4,.4,1.2].forEach(z=>{chair(g,-.7,z,-Math.PI/2); chair(g,.7,z,Math.PI/2)}); return g; },
-   mi13(){ const g=new THREE.Group(); [[0,0],[1.9,1.5],[-.2,2.7]].forEach(([x,z],i)=>table4(g,x,z,i*.3)); return g; },
-   mi14(){ const g=new THREE.Group(); CY(.35,.04,mat(C.wood),0,.72,0,g,24); CY(.04,.72,mat(C.steel),0,0,0,g,8); stool(g,-.5,.3); stool(g,.5,-.3); [-6.1,-5.2,-4.3,-3.4].forEach(dx=>stool(g,dx,1.15)); return g; },
-   mi15(){ const g=new THREE.Group(); [[-2,-2.5],[2,-2.2],[-2.2,.8],[2.2,1.2],[-1,3.6],[1.6,4]].forEach(([x,z],i)=>{ CY(.4,.04,mat(C.wood),x,.72,z,g,24); CY(.04,.72,mat(C.steel),x,0,z,g,8); for(let k=0;k<3;k++){const a=k*2.1+i; chair(g,x+Math.cos(a)*.7,z+Math.sin(a)*.7,-a-Math.PI/2)} }); tree(g,-3.2,-3.8,.9); tree(g,3.3,4.6,.8); return g; },
+   mi13(){ const g=new THREE.Group(); [[0,0],[.9,1.9],[-.4,3.9]].forEach(([x,z],i)=>table4(g,x,z,i*.3)); return g; },
+   mi14(){ const g=new THREE.Group(); CY(.35,.04,mat(C.wood),0,.72,0,g,24); CY(.04,.72,mat(C.steel),0,0,0,g,8); stool(g,-.5,.3); stool(g,.5,-.3); [-1.35,-.45,.45,1.35].forEach(dx=>stool(g,dx,1.15)); return g; },
+   mi15(){ const g=new THREE.Group(); [[-.7,0],[.7,0],[-.7,2.2],[.7,2.2],[-.7,4.4],[.7,4.4]].forEach(([x,z],i)=>{ CY(.4,.04,mat(C.wood),x,.72,z,g,24); CY(.04,.72,mat(C.steel),x,0,z,g,8); for(let k=0;k<2;k++){const a=(x<0?Math.PI:0)+(k?.9:-.9)+i*.1; chair(g,x+Math.cos(a)*.66,z+Math.sin(a)*.66,-a-Math.PI/2)} }); return g; },
    mi16(){ const g=new THREE.Group(); [[0,0],[1.1,.5],[2.2,-.1]].forEach(([x,z],i)=>{CY(.28,.5,mat(C.conc2),x,0,z,g); SP(.4+i*.08,mat(C.leaf),x,.95+i*.08,z,g)}); B(2.6,.5,.06,mat(C.red),1.1,1.9,-.9,g); return g; }
   };
 
   /* ---- build ---- */
   function build(){ if(built||!GL.ok)return; built=true; sc=new THREE.Scene(); cam=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.5,500);
-    sc.add(new THREE.HemisphereLight(0xFFF9F0,0x9A9085,.62)); const sun=new THREE.DirectionalLight(0xFFEBD2,.78); sun.position.set(40,55,28); sun.target.position.set(17,0,6); sc.add(sun,sun.target); sun.castShadow=true; sun.shadow.mapSize.set(innerWidth<768?1024:2048,innerWidth<768?1024:2048); const sh=sun.shadow.camera; sh.left=-50;sh.right=50;sh.top=40;sh.bottom=-40;sh.near=1;sh.far=140; sun.shadow.bias=-.0006; sun.shadow.radius=5;
+    sc.add(new THREE.HemisphereLight(0xFFF9F0,0x9A9085,.62)); const sun=new THREE.DirectionalLight(0xFFEBD2,.78); sun.position.set(40,55,28); sun.target.position.set(15,0,-8); sc.add(sun,sun.target); sun.castShadow=true; sun.shadow.mapSize.set(innerWidth<768?1024:2048,innerWidth<768?1024:2048); const sh=sun.shadow.camera; sh.left=-50;sh.right=50;sh.top=40;sh.bottom=-40;sh.near=1;sh.far=140; sun.shadow.bias=-.0006; sun.shadow.radius=5;
     ctl=new THREE.OrbitControls(cam,$('#gl')); ctl.enableDamping=true; ctl.dampingFactor=.08; ctl.maxPolarAngle=1.52; ctl.minDistance=3; ctl.maxDistance=130; ctl.screenSpacePanning=true; ctl.enabled=false;
     const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShadowMaterial({opacity:.2})); gr.rotation.x=-Math.PI/2; gr.position.y=.002; gr.receiveShadow=true; sc.add(gr);
-    const plinth=B(60,.5,40,mat(0xE9E2D7,{r:.9}),11,-.5,6,sc); plinth.castShadow=false;
+    
     G={walls:mkLayer('walls'),bar:mkLayer('bar'),furn:mkLayer('furn'),flow:mkLayer('flow'),util:mkLayer('util')};
-    hallG=new THREE.Group(); hallG.position.set(HALL.tl[0],0,HALL.tl[1]); hallG.rotation.y=HALL.rot; sc.add(hallG);
+    hallG=new THREE.Group(); hallG.position.set(HALL.tl[0],0,-HALL.tl[1]); hallG.scale.set(1,1,-1); hallG.rotation.y=HALL.rot; sc.add(hallG);
     {const [p0,t0]=camPreset('iso'); cam.position.copy(p0); ctl.target.copy(t0);} buildZones(); buildStructure(); buildSite(); buildMI(); buildFlow(); buildUtil(); buildStaff(); applyLayers(); applyShift(false); applyMI(); }
   function buildZones(){ const kind={gather:0xC46D5E,shared:0x6B8068,other:0x9A948A}; const grp=new THREE.Group(); sc.add(grp);
-    ZONES.forEach((z,zi)=>{ const polys=[]; if(z.poly==='hall')polys.push(z.lp.map(([u,v])=>hallXZ(u,v))); (z.rects||[]).forEach(([x,y,w,h])=>polys.push([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]));
+    ZONES.forEach((z,zi)=>{ const polys=zonePolys(z);
       polys.forEach(p=>{ const s=new THREE.Shape(); p.forEach(([x,zz],i)=>i?s.lineTo(x,-zz):s.moveTo(x,-zz)); const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshStandardMaterial({color:kind[z.kind],transparent:true,opacity:z.id==='hall'?.1:z.id==='bar'?.3:.2,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1-zi,polygonOffsetUnits:-1})); m.rotation.x=-Math.PI/2; m.position.y=.015+(z.id==='bar'?.03:z.id==='hall'?0:.01); m.userData.zone=z.id; m.receiveShadow=true; grp.add(m); zoneTiles.push(m); }); }); }
-  function buildStructure(){ const W=G.walls.w,H=G.walls.h; const glass=mat(C.glass,{o:.22,r:.2}), wallM=mat(C.conc,{o:.55}), steel=mat(C.steel);
-    B(12,.2,9.8,mat(C.conc),6,-.2,4.9,W); [[6,0],[6,9.8]].forEach(([x,z])=>B(12,3.8,.2,wallM,x,0,z,W)); [[0,4.9],[12,4.9]].forEach(([x,z])=>B(.2,3.8,9.8,wallM,x,0,z,W)); B(12.3,.12,10.1,mat(C.conc2,{o:.5}),6,3.8,4.9,W);
-    B(11,.2,14,mat(C.conc),5.5,-.2,7,H);
-    [0,11].forEach(u=>{ B(.25,3.8,14,mat(C.conc,{o:.7}),u,0,7,H); B(.2,2.2,14,glass,u,3.8,7,H); });
-    [0,14].forEach(v=>{ B(11,3.8,.1,glass,5.5,0,v,H); const tri=new THREE.Shape(); tri.moveTo(0,6);tri.lineTo(11,6);tri.lineTo(5.5,8);tri.closePath(); const m=new THREE.Mesh(new THREE.ShapeGeometry(tri),new THREE.MeshStandardMaterial({color:C.glass,transparent:true,opacity:.22,roughness:.2,side:THREE.DoubleSide,depthWrite:false})); m.position.set(0,0,v); H.add(m); B(11,2.2,.06,glass,5.5,3.8,v,H); for(let u=0;u<=11;u+=1.3)B(.07,3.8,.09,steel,u,0,v,H); });
-    B(1.3,2.4,.14,mat(0x3A3733),5.5,0,-.02,H);
-    [0,3.5,7,10.5,14].forEach(v=>{ [0,11].forEach(u=>B(.2,6,.2,steel,u,0,v,H)); const th=Math.atan2(2,5.5),L=Math.hypot(5.5,2); [[2.75,-1],[8.25,1]].forEach(([x,s])=>{const b=B(L,.2,.15,steel,x,6.9,v,H); b.rotation.z=s<0?th:-th;}); });
-    const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#C9705F'; x.fillRect(0,0,64,64); x.fillStyle='#A9503F'; for(let i=0;i<64;i+=8)x.fillRect(i,0,4,64); const tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(26,1); tx.encoding=THREE.sRGBEncoding;
-    const roofM=new THREE.MeshStandardMaterial({map:tx,roughness:.85,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide}); const th=Math.atan2(2,5.5),L=Math.hypot(5.5,2)+.7;
-    [[2.7,th],[8.3,-th]].forEach(([x,r])=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(L,.08,14.8),roofM); m.position.set(x,7.05,7); m.rotation.z=r; m.castShadow=true; H.add(m); roofs.push(m); });
-    const mz=mat(C.conc,{r:.85}); B(8,.2,3,mz,4,3.6,12.5,H); B(2.2,.2,7.4,mz,1.1,3.6,7.5,H); [[4,3.9,11],[4,3.9,14]].forEach(([a,b,c])=>B(8,1,.04,glass,a,b,c,H)); B(.04,1,7.4,glass,2.2,3.9,7.5,H);
-    const st=new THREE.Group(); st.position.set(1.5,0,9.0); H.add(st); CY(.07,3.9,mat(C.red),0,0,0,st,10); for(let i=0;i<15;i++){ const a=i*.42; const s=B(1.05,.06,.34,mat(C.red),0,0,0,st); s.parent.remove(s); const p=new THREE.Group(); p.rotation.y=a; p.position.y=.26*i+.2; s.position.set(.55,0,0); p.add(s); st.add(p); } }
-  function buildSite(){ const S0=sc; B(7.5,.18,9.5,mat(C.wood,{r:.9}),32.25,0,7.75,S0).castShadow=false; B(9,.12,8,mat(C.sand,{r:.95}),22.5,0,18,S0); B(12,.06,12,mat(C.asph,{r:.95}),-8,0,0,S0); const t=spriteText('Bãi xe',{k:.01}); t.position.set(-8,.8,0); sc.add(t); }
-  function buildMI(){ MOVEIN.forEach((m,i)=>{ const [id,name,stage,lay,sp,pos]=m; const g=MIB[id](); const base=g.position.y||0; const lg=lay==='bar'?G.bar:G.furn; (sp==='hall'?lg.h:lg.w).add(g); g.position.set(pos[0],base,pos[1]); if(sp==='world'&&id==='mi15'){g.rotation.y=0;}
+  const Q4=(par,m,a,b,c,d)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...d],3)); g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals(); const o=new THREE.Mesh(g,m); o.castShadow=true; o.receiveShadow=true; par.add(o); return o; };
+  const T3=(par,m,a,b,c)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3)); g.setIndex([0,1,2]); g.computeVertexNormals(); const o=new THREE.Mesh(g,m); par.add(o); return o; };
+  const SEG=(par,x1,z1,x2,z2,t,h,m,y0=0)=>{ const L=Math.hypot(x2-x1,z2-z1); const o=B(L,h,t,m,(x1+x2)/2,y0,(z1+z2)/2,par); o.rotation.y=-Math.atan2(z2-z1,x2-x1); return o; };
+  const SLAB=(par,pts,y0,th,m)=>{ const sh=new THREE.Shape(); pts.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z)); const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false}),m); o.rotation.x=-Math.PI/2; o.position.y=y0; o.receiveShadow=true; o.castShadow=true; par.add(o); return o; };
+  const roofMat=()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#C9705F'; x.fillRect(0,0,64,64); x.fillStyle='#A9503F'; for(let i=0;i<64;i+=8)x.fillRect(i,0,4,64); const tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(22,1); tx.encoding=THREE.sRGBEncoding; return new THREE.MeshStandardMaterial({map:tx,roughness:.85,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide}); };
+  /* Kết cấu dựng từ bản vẽ thi công 19/12/2026 (mặt bằng T1, T2, mái, mặt đứng). Cánh nhà theo trục A–D/①–③, hall xoay 20°. */
+  function buildStructure(){ const W=G.walls.w,H=G.walls.h; const glass=mat(C.glass,{o:.22,r:.2,side:THREE.DoubleSide}), wallM=mat(C.conc,{o:.62}), brick=mat(0xB4503E,{o:.74}), brickD=mat(0xB4503E,{o:.74,side:THREE.DoubleSide}), steel=mat(C.steel), dark=mat(0x3A3733), slabM=mat(C.conc);
+    const ws=(x1,y1,x2,y2,t,h,m,y0=0)=>SEG(W,x1,-y1,x2,-y2,t,h,m,y0); const roofM=roofMat(); const R=(par,...q)=>{ roofs.push(Q4(par,roofM,...q)); };
+    /* --- CÁNH NHÀ: sàn T1 --- */
+    SLAB(W,[[0,0],[4.5,0],[4.5,-4.3],[0,-4.3]],-.2,.2,slabM); SLAB(W,[[4.5,0],[11.96,0],[11.96,-9.8],[4.5,-9.8]],-.2,.2,slabM); SLAB(W,[[11.96,0],[15.53,0],[13.44,-5.8],[11.96,-5.8]],-.2,.2,slabM);
+    /* tường T1: kho SUNDAY 4,5×4,3 · nhân viên 1,6 · khu SUNDAY 7,46×6,8 · bếp · 2 WC */
+    ws(0,0,4.5,0,.2,3.2,wallM); ws(0,0,0,4.3,.2,3.2,wallM); ws(0,4.3,4.5,4.3,.2,3.2,wallM); ws(4.5,0,4.5,9.8,.2,3.8,wallM);
+    ws(4.5,0,12.1,0,.2,3.4,wallM); ws(4.5,9.8,7.4,9.8,.2,3.8,wallM); ws(8.4,9.8,11.96,9.8,.2,3.8,wallM);
+    ws(6.1,0,6.1,3.0,.15,3.4,wallM); ws(4.5,3.0,9.3,3.0,.15,3.4,wallM);
+    ws(9.3,0,9.3,5.95,.2,3.4,wallM); ws(9.3,5.95,12.1,5.95,.2,3.4,wallM); ws(12.1,0,12.1,5.0,.2,3.4,wallM); ws(12.1,3.2,14.4,3.2,.15,3.2,wallM); ws(13.3,0,13.3,3.2,.12,3.2,wallM);
+    ws(11.96,5.95,11.96,9.8,.1,3.8,glass);
+    /* --- TẦNG 2 trên cánh nhà: 7,46 × 7,0 m, sàn +3,8 --- */
+    SLAB(W,[[4.5,-2.8],[11.96,-2.8],[11.96,-9.8],[4.5,-9.8]],3.6,.2,mat(C.conc2,{o:.85}));
+    ws(4.5,2.8,11.96,2.8,.2,2.4,brick,3.8); ws(4.5,9.8,11.96,9.8,.2,2.4,brick,3.8); ws(4.5,2.8,4.5,9.8,.2,2.4,brick,3.8); ws(11.96,2.8,11.96,9.8,.1,2.4,glass,3.8);
+    [4.5,11.96].forEach(x=>T3(W,brickD,[x,6.2,-2.8],[x,6.2,-9.8],[x,7.8,-6.3]));
+    R(W,[4.4,6.1,-2.6],[12.06,6.1,-2.6],[12.06,7.8,-6.3],[4.4,7.8,-6.3]); R(W,[4.4,7.8,-6.3],[12.06,7.8,-6.3],[12.06,6.1,-10.0],[4.4,6.1,-10.0]);
+    R(W,[4.5,3.3,.2],[12.1,3.3,.2],[12.1,3.8,-2.8],[4.5,3.8,-2.8]); R(W,[11.96,3.4,.2],[15.7,3.4,.2],[13.4,3.4,-5.9],[11.96,3.4,-5.9]); R(W,[0,3.0,.2],[0,3.0,-4.5],[4.5,3.6,-4.5],[4.5,3.6,.2]);
+    /* --- HALL 8 × 11 m, mái đầu hồi cao 8 m, hiên 3 m ôm cạnh dưới + cạnh Đông --- */
+    SLAB(H,[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,11],[0,11]],-.2,.2,slabM); SLAB(H,[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,0],[0,0]],0,.012,mat(C.wood,{r:.9}));
+    [0,11].forEach(v=>{ B(8,6,.08,glass,4,0,v,H); T3(H,mat(C.glass,{o:.22,r:.2,side:THREE.DoubleSide}),[0,6,v],[8,6,v],[4,8,v]); for(let u=0;u<=8;u++)B(.06,6,.08,steel,u,0,v,H); });
+    B(1.25,2.4,.12,dark,3.5,0,-.05,H); B(1.0,2.4,.12,dark,1.9,0,11.05,H); B(1.0,2.4,.12,dark,6.1,0,11.05,H); B(1.3,6,.2,wallM,.65,0,11,H); B(1.3,6,.2,wallM,7.35,0,11,H);
+    for(let v=0;v<=11;v++){ B(.08,6,.06,steel,8,0,v,H); if(v>=4)B(.08,6,.06,steel,0,0,v,H); }
+    B(.08,6,11,glass,8,0,5.5,H); B(.08,6,7.4,glass,0,0,7.3,H);
+    SEG(H,0,-1.9,0,0,.25,3.4,wallM); SEG(H,0,0,0,3.6,.25,6,wallM);
+    [0,2.75,5.5,8.25,11].forEach(v=>{ [0,8].forEach(u=>B(.2,6,.2,steel,u,0,v,H)); const th=Math.atan2(2,4),L=Math.hypot(4,2); [[2,1],[6,-1]].forEach(([x,s])=>{ const b=B(L,.2,.15,steel,x,6.9,v,H); b.rotation.z=s*th; }); });
+    R(H,[-.4,5.8,-.4],[-.4,5.8,11.4],[4,8.0,11.4],[4,8.0,-.4]); R(H,[4,8.0,-.4],[4,8.0,11.4],[8.4,5.8,11.4],[8.4,5.8,-.4]);
+    R(H,[0,4.2,0],[11.2,4.2,0],[11.2,3.3,-3.2],[0,3.3,-3.2]); R(H,[8,4.2,0],[8,4.2,7.75],[11.2,3.3,7.75],[11.2,3.3,0]);
+    [0,2.75,5.5,8.25,11].forEach(u=>B(.12,3.3,.12,steel,u,0,-3,H)); [0,2.75,5.5,7.75].forEach(v=>B(.12,3.3,.12,steel,11,0,v,H));
+    const st=new THREE.Group(); st.position.set(1.25,0,2.1); H.add(st); CY(.07,3.9,mat(C.red),0,0,0,st,10); for(let i=0;i<15;i++){ const a=i*.42; const s=B(1.05,.06,.34,mat(C.red),0,0,0,st); s.parent.remove(s); const p=new THREE.Group(); p.rotation.y=a; p.position.y=.26*i+.2; s.position.set(.55,0,0); p.add(s); st.add(p); } }
+  function buildSite(){ const S0=sc; const P=(x,y)=>[x,-y];
+    SLAB(S0,LOT.map(([x,y])=>P(x,y)),-.32,.12,mat(0xDDE1CB,{r:.95})); const ln=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(LOT.map(([x,y])=>new THREE.Vector3(x,.03,-y))),new THREE.LineBasicMaterial({color:0x8d8b86})); S0.add(ln);
+    SLAB(S0,[[-27.0,34.2],[-22.0,33.6],[-26.4,-5.6],[-31.3,-5.0]].map(([x,y])=>P(x,y)),-.3,.1,mat(C.asph,{r:.95})); SLAB(S0,[[27.0,30.74],[29.3,30.45],[45.3,-5.4],[43.1,-5.4]].map(([x,y])=>P(x,y)),-.3,.08,mat(0x9BB8BE,{r:.4}));
+    SLAB(S0,[[-18,12],[-6,12],[-6,20.5],[-18,20.5]].map(([x,y])=>P(x,y)),-.2,.1,mat(C.asph,{r:.95})); SLAB(S0,[[28,-1],[37,-1],[37,7.9],[28,7.9]].map(([x,y])=>P(x,y)),-.2,.08,mat(C.sand,{r:.95}));
+    [['Bãi xe',-12,16.2],['Sân cát',32.5,3.4],['Đường (phía Tây)',-28.7,8],['Mương nước 2 m',36,12],['Ruộng lúa',8,29.5]].forEach(([t,x,y])=>{ const sp=spriteText(t,{k:.01}); sp.position.set(x,.9,-y); S0.add(sp); });
+    [[-14,23.5,1.1],[-4,22.5,1],[3,21.5,.9],[26,21,1.1],[32,15,1],[-8,10,.9],[-22,12,1]].forEach(([x,y,k])=>tree(S0,x,-y,k)); }
+  function buildMI(){ MOVEIN.forEach((m,i)=>{ const [id,name,stage,lay,sp,pos]=m; const g=MIB[id](); const base=g.position.y||0; const lg=lay==='bar'?G.bar:G.furn; (sp==='hall'?lg.h:lg.w).add(g); g.position.set(pos[0],base,sp==='hall'?pos[1]:-pos[1]);
       g.userData={mi:id,idx:i,stage,name,base,s:1}; g.traverse(o=>{o.userData.miRoot=g;}); miObjs.push(g); }); }
   function buildFlow(){ const mk=(pts,col)=>{ const cv=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.4); const t=new THREE.Mesh(new THREE.TubeGeometry(cv,120,.05,6,false),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.55})); G.flow.add(t);
       for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:col})); G.flow.add(d); dots.push({m:d,cv,o:i/5,sp:.045});} };
-    const Y=.14; mk([hxz(5.5,-3,Y),hxz(5.5,.8,Y),hxz(7.6,2.6,Y),hxz(7.8,6,Y),hxz(5.6,8,Y),hxz(3.4,6.4,Y),hxz(1.0,5.5,Y)],0xC46D5E);
-    mk([new THREE.Vector3(2.3,Y,7.6),new THREE.Vector3(6.5,Y,8.2),new THREE.Vector3(10.4,Y,8.0),hxz(1.0,6.2,Y),hxz(2.0,3.6,Y),hxz(3.6,3.2,Y)],0x6B8068); }
+    const Y=.14; const pv=(x,y)=>new THREE.Vector3(x,Y,-y);
+    mk([hxz(3.5,-4,Y),hxz(3.5,1.0,Y),hxz(3.8,3.2,Y),hxz(3.9,5.5,Y),hxz(4.0,6.2,Y),hxz(5.95,7.6,Y),hxz(6.5,5.0,Y),hxz(6.6,2.9,Y)],0xC46D5E);
+    mk([pv(10.6,3.6),pv(11.4,5.0),pv(12.4,5.7),pv(13.1,6.8),hxz(.8,5.4,Y),hxz(2.0,7.0,Y),hxz(2.4,7.9,Y)],0x6B8068); }
   function buildUtil(){ const ec=0xB89365,wc=0x6f8f93,gc=0x4A4642; const line=(pts,col)=>{const cv=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.05); G.util.add(new THREE.Mesh(new THREE.TubeGeometry(cv,60,.07,6,false),new THREE.MeshBasicMaterial({color:col})));};
     const node=(p,col,txt)=>{ const m=B(.4,.4,.4,mat(col,{e:col,ei:.3}),p.x,p.y,p.z,G.util); const s=spriteText(txt,{k:.0095}); s.position.set(p.x,p.y+1.0,p.z); G.util.add(s); };
-    const v=(x,y,z)=>new THREE.Vector3(x,y,z); const Y=.18;
-    line([v(-14,Y,3),v(-4,Y,3),v(2.3,Y,3),v(2.3,Y,7.6)],ec); line([v(2.3,Y,7.6),hxz(2.6,3.2,Y),hxz(4.0,3.2,Y)],ec); line([hxz(4,3.2,Y),hxz(4,4.8,Y),hxz(4,4.8,2.4)],ec);
-    line([v(-14,Y,5.2),v(-4,Y,5.2),v(2.3,Y,5.2),hxz(3.0,5.6,Y),hxz(3.6,3.9,Y)],wc); line([v(2.3,Y,5.2),v(8,Y,5.2),v(10.4,Y,7.4)],wc); line([hxz(3.6,3.9,Y),hxz(4.0,3.2,Y),v(12,Y,16)],wc);
-    line([v(13.4,Y,10.2),v(13.4,Y,8.4)],gc);
-    node(v(-14,0,3),ec,'Nguồn điện (đầu nối)'); node(v(2.3,0,7.6),ec,'Tủ điện — Kho'); node(v(-14,0,5.2),wc,'Nước cấp'); node(hxz(3.6,3.9),wc,'RO + chậu đôi'); node(hxz(4.0,3.2),wc,'Phễu thoát sàn'); node(v(13.4,0,10.2),gc,'Gas LPG'); node(v(12,0,16),wc,'Bể tự hoại (BTH)'); }
+    const v=(x,y)=>new THREE.Vector3(x,.18,-y); const Y=.18;
+    /* Đầu nối điện/nước & hố ga lấy từ bản vẽ vị trí cấp điện, cấp thoát nước (trang 1); tuyến trong nhà là sơ đồ nguyên lý [Cần team xác nhận] */
+    line([v(-26.5,8.4),v(-22.9,8.6),v(-1.5,5.5),v(5.3,.4),v(9.3,-.8),hxz(1.2,-.8,Y),hxz(1.2,5.8,Y),hxz(2.7,6.4,Y),hxz(3.5,7.4,Y)],ec);
+    line([v(-26.5,6.2),v(-1.5,2.2),v(3.0,-1.2),v(9.3,-1.2),hxz(1.5,-1.2,Y),hxz(1.5,6.0,Y),hxz(3.5,8.45,Y)],wc);
+    line([hxz(3.5,7.0,Y),hxz(.9,5.8,Y),hxz(.9,-1.5,Y),v(13.2,-1.0)],wc);
+    line([v(10.6,.3),v(10.6,3.0)],gc);
+    node(v(-26.5,8.4),ec,'Đầu nối điện (đường phía Tây)'); node(v(-22.9,8.6),ec,'Hố ga 1'); node(v(-1.5,5.5),ec,'Hố ga 2'); node(v(5.3,.4),ec,'Tủ điện (đề xuất)'); node(v(-26.5,6.2),wc,'Đầu nối nước cấp'); node(hxz(3.5,8.45,0),wc,'RO + chậu đôi'); node(v(10.6,-.9),gc,'Gas LPG (đề xuất)'); node(v(13.2,-1.0),wc,'Bể tự hoại (BTH)'); }
   function roleMesh(s){ const g=new THREE.Group(); const col=ROLES[s[1]].color; const bm=new THREE.Mesh(new THREE.CapsuleGeometry(.21,.85,4,10),new THREE.MeshStandardMaterial({color:col,roughness:.8})); bm.position.y=.65; bm.castShadow=true; g.add(bm);
     const hd=new THREE.Mesh(new THREE.SphereGeometry(.17,14,10),new THREE.MeshStandardMaterial({color:0xE8D5BF,roughness:.8})); hd.position.y=1.42; hd.castShadow=true; g.add(hd);
     const lab=spriteText(s[0],{k:.0085}); lab.position.y=1.9; g.add(lab); labelSprites.push([lab,s[0]]);
@@ -1307,12 +1362,12 @@ const Scene3D=(()=>{
     $$('#ov-ui [data-act^="mi:"]').forEach(b=>{const k=b.dataset.act.split(':')[1]; b.classList.toggle('on',mi.on&&((k==='1'&&mi.n===MOVEIN.filter(m=>m[2]<=1).length)||(k==='2'&&mi.n===MOVEIN.filter(m=>m[2]<=2).length)||(k==='3'&&mi.n===16)||(k==='play'&&!!mi.timer)))}); }
   function miStep(){ if(mi.n>=16){stopPlay();return} mi.n++; applyMI(); }
   function stopPlay(){ clearInterval(mi.timer); mi.timer=null; applyMI(); }
-  const CT=new THREE.Vector3(17,0,6);
+  const CT=new THREE.Vector3(15,0,-8.5);
   function camPreset(k){ const t=CT.clone(), p=new THREE.Vector3();
     const f=Math.min(2.2,Math.max(1,1.78/(innerWidth/innerHeight))*(innerWidth<768?1.1:1));
     if(k==='iso'){ const d=60*f; p.set(CT.x+Math.sin(Math.PI/4)*Math.cos(.62)*d,Math.sin(.62)*d,CT.z+Math.cos(Math.PI/4)*Math.cos(.62)*d); }
     else if(k==='top'){ p.set(CT.x,78*Math.max(1,f*.9),CT.z+.01); }
-    else if(k==='eye'){ const a=hxz(5.5,.6,1.65), b=hxz(4.0,3.2,1.3); const d=b.clone().sub(a).normalize(); p.copy(a); t.copy(a).add(d.multiplyScalar(.6)); }
+    else if(k==='eye'){ const a=hxz(3.5,.8,1.65), b=hxz(4.0,7.2,1.3); const d=b.clone().sub(a).normalize(); p.copy(a); t.copy(a).add(d.multiplyScalar(.6)); }
     else { p.set(CT.x+44*f,34*f,CT.z+40*f); }
     return [p,t]; }
   function setView(k,ms=1000){ view=k; const [p,t]=camPreset(k); const eye=k==='eye'; ctl.rotateSpeed=eye?-.4:1; ctl.enableZoom=!eye; ctl.enablePan=!eye; ctl.minDistance=eye?.05:3; ctl.maxPolarAngle=k==='top'?.0001+0:1.52; ctl.enableRotate=!(k==='top'&&two);
@@ -1328,11 +1383,12 @@ const Scene3D=(()=>{
     <div class="w glass"><h4>Điều phối nhân sự</h4><div>${SHIFTS.map(s=>`<button class="chipbtn ${s.id===shift?'on':''}" data-act="shift:${s.id}">${s.name}</button>`).join('')}</div><input type="range" class="rng" id="shift-r" min="0" max="3" step="1" value="${shift}" style="margin:8px 0 2px"><div class="sm muted" style="display:flex;justify-content:space-between"><span>Sáng</span><span>Trưa</span><span>Cao điểm</span><span>Tối</span></div>
     <p class="sm"><b>${SHIFTS[shift].time}</b> · ${inShift}/${all} người đứng ca</p>${Object.keys(ROLES).map(r=>`<div class="legrow"><i style="background:${ROLES[r].color}"></i>${ROLES[r].name}<em>${cnt(r)}</em></div>`).join('')}<div class="legrow"><span class="glow-ring"></span>Mượn từ moments<em>${mom}</em></div><p class="sm muted" style="margin-top:8px">Kéo marker để đổi vị trí; bấm để xem nhiệm vụ & KPI/SOP.</p></div>`; }
   function pinHtml(z){ const st=ZSTAT(z.id); const pc=st.n?Math.round(st.d/st.n*100):null; return `${pc!=null?`<div class="gauge thin" style="--p:${pc};--s:38px;--gbg:#F3EEE7"><span style="font-size:10px">${pc}</span></div>`:''}<div><b>${esc(z.short)}</b><small>${esc(z.sub)}</small></div>`; }
-  const PINZ=[['bar','Quầy island','3,5 × 2,8 m',()=>hxz(4,3.2,1.5),-70],['hall','Hall khách','11 × 14 m · 40 chỗ',()=>hxz(8.5,10.5,0),-60],['bep','Bếp','≈ 18 m²',()=>new THREE.Vector3(13.2,1.2,8.4),50],['kho','Kho SUNDAY','dùng chung · 19 m²',()=>new THREE.Vector3(2.3,1.2,7.6),-60],['deck','Ngoài trời','≈ 70 m² · 40 chỗ',()=>new THREE.Vector3(32.2,1.2,7.8),-40],['lounge','Tầng 2','lounge · 40 m²',()=>hxz(1.1,8,4.2),-50],['play','Sân cát','80 m²',()=>new THREE.Vector3(22.5,.6,18),-30]];
+  const PINZ=[['bar','Quầy island','3,5 × 2,8 m',()=>hxz(3.99,8.0,1.5),-85],['hall','Hall khách','8 × 11 m · 40 chỗ',()=>hxz(6.3,5.3,0),-20],['bep','Bếp','≈ 16 m²',()=>new THREE.Vector3(10.6,1.2,-3.0),50],['kho','Kho SUNDAY','dùng chung · 19 m²',()=>new THREE.Vector3(2.25,1.2,-2.15),-60],['deck','Hiên ngoài trời','≈ 56 m² · 40 chỗ',()=>hxz(9.5,6.0,1.2),55],['lounge','Tầng 2','7,46 × 7,0 m',()=>new THREE.Vector3(8.2,4.2,-6.3),-50],['play','Sân cát','80 m²',()=>new THREE.Vector3(32.5,.6,-3.4),-30]];
   function setPins(){ Pins.set(PINZ.map(([id,short,sub,fn,dy])=>({id,anchor:v=>v.copy(fn()),act:'pz',html:pinHtml({short,sub}),dy:dy*.9,dx:58,cls:'pin-z'}))); }
-  function mini(){ UI.mini((x,w,h)=>{ const X0=-14,X1=37,Z0=-9,Z1=23; const sx=v=>(v-X0)/(X1-X0)*w, sz=v=>(v-Z0)/(Z1-Z0)*h; ZONES.forEach(z=>{ const ps=[]; if(z.poly==='hall')ps.push(z.lp.map(([u,v])=>hallXZ(u,v))); (z.rects||[]).forEach(([a,b,c,d])=>ps.push([[a,b],[a+c,b],[a+c,b+d],[a,b+d]])); ps.forEach(p=>{x.beginPath(); p.forEach(([a,b],i)=>i?x.lineTo(sx(a),sz(b)):x.moveTo(sx(a),sz(b))); x.closePath(); x.fillStyle=z.kind==='gather'?'rgba(196,109,94,.4)':z.kind==='shared'?'rgba(107,128,104,.4)':'rgba(120,112,100,.25)'; x.fill();}); });
+  function mini(){ UI.mini((x,w,h)=>{ const X0=-26,X1=43,Z0=-30,Z1=4; const k=Math.min(w/(X1-X0),h/(Z1-Z0)); const ox=(w-(X1-X0)*k)/2, oz=(h-(Z1-Z0)*k)/2; const sx=v=>ox+(v-X0)*k, sz=v=>oz+(v-Z0)*k;
+      x.beginPath(); LOT.forEach(([a,b],i)=>i?x.lineTo(sx(a),sz(-b)):x.moveTo(sx(a),sz(-b))); x.closePath(); x.strokeStyle='rgba(18,18,17,.25)'; x.lineWidth=1; x.stroke();
+      ZONES.forEach(z=>{ zonePolys(z).forEach(p=>{x.beginPath(); p.forEach(([a,b],i)=>i?x.lineTo(sx(a),sz(b)):x.moveTo(sx(a),sz(b))); x.closePath(); x.fillStyle=z.kind==='gather'?'rgba(196,109,94,.4)':z.kind==='shared'?'rgba(107,128,104,.4)':'rgba(120,112,100,.25)'; x.fill();}); });
       const p=cam.position,t=ctl.target; x.strokeStyle='rgba(18,18,17,.5)'; x.lineWidth=2; x.beginPath(); x.moveTo(sx(p.x),sz(p.z)); x.lineTo(sx(t.x),sz(t.z)); x.stroke(); x.fillStyle='#D95B55'; x.shadowColor='#D95B55'; x.shadowBlur=10; x.beginPath(); x.arc(sx(Math.max(X0,Math.min(X1,p.x))),sz(Math.max(Z0,Math.min(Z1,p.z))),6,0,7); x.fill(); x.shadowBlur=0; x.fillStyle='#121211'; x.beginPath(); x.arc(sx(t.x),sz(t.z),3.5,0,7); x.fill(); }); }
-
   /* ---- drawer nội dung ---- */
   function zoneDrawer(id){ const z=ZONES.find(q=>q.id===id); if(!z)return; const ids=ZMI[id]||[]; const st=ZSTAT(id); const map=shiftMap(shift); const who=Object.entries(map).filter(([sid,zz])=>({bar:['espresso','prep','cashier'],hall:['hall'],bep:['bep'],kho:['kho'],deck:['outdoor'],lounge:['lounge']}[id]||[]).includes(zz));
     const staffHtml=who.length?who.map(([sid,zz])=>{const s=STAFF.find(q=>q[0]===sid); return `<span class="chipbtn ${s[3]==='moments'?'mom':''}" data-act="st:${sid}">${sid}${staffName(sid)?' · '+esc(staffName(sid)):''}</span>`}).join(''):'<span class="muted sm">Không có ai trong ca này.</span>';
@@ -1373,7 +1429,7 @@ const Scene3D=(()=>{
       if(k==='lay'){ const L=layers(); L[v]=!L[v]; save(); applyLayers(); el.classList.toggle('on',L[v]); return true; }
       if(k==='shift'){ setShift(+v); return true; }
       if(k==='mi'){ stopPlay(); if(v==='off'){mi.on=false;mi.n=16;} else if(v==='play'){ mi.on=true; mi.n=0; applyMI(); mi.timer=setInterval(miStep,1100); } else { mi.on=true; mi.n=MOVEIN.filter(m=>m[2]<=+v).length; } applyMI(); return true; }
-      if(a==='pz'){ const z=el.dataset.id; if(z==='lounge'){ UI.openDrawer(UI.dshell({kicker:'Phân khu',title:'Tầng 2 · Lounge / Workshop',body:`<p>${FLOOR2.map(f=>`<span class="chip"><b>${f[0]}</b> ${f[1]}</span>`).join(' ')}</p><p class="muted sm">Phối cảnh 03/12: mezzanine chữ L ≈ 40 m² nhìn xuống hall. Đồ nội thất tầng 2 phải đưa lên TRƯỚC khi lắp kính lan can / ban công.</p>`})); } else if(z==='play'){ UI.openDrawer(UI.dshell({kicker:'Phân khu',title:'Khu chơi thiếu nhi (sân cát)',body:`<dl class="kv"><dt>Diện tích</dt><dd>80 m² (phối cảnh)</dd></dl><div class="note-box">Cần quy định an toàn & độ tuổi [Cần team xác nhận].</div>`})); } else zoneDrawer(z); return true; }
+      if(a==='pz'){ const z=el.dataset.id; if(z==='lounge'){ UI.openDrawer(UI.dshell({kicker:'Phân khu',title:'Tầng 2 · Lounge / Workshop',body:`<p>${FLOOR2.map(f=>`<span class="chip"><b>${f[0]}</b> ${f[1]}</span>`).join(' ')}</p><p class="muted sm">Bản vẽ thi công: phòng tầng 2 7,46 × 7,0 m (≈ 52 m²) phía trên khu SUNDAY, mở ra hall qua kính; phối cảnh chia Workshop / ban công / lounge nhìn xuống hall — hai bản chưa khớp [Cần team xác nhận]. Đồ nội thất tầng 2 phải đưa lên TRƯỚC khi lắp kính lan can / ban công.</p>`})); } else if(z==='play'){ UI.openDrawer(UI.dshell({kicker:'Phân khu',title:'Khu chơi thiếu nhi (sân cát)',body:`<dl class="kv"><dt>Diện tích</dt><dd>80 m² (phối cảnh)</dd></dl><div class="note-box">Cần quy định an toàn & độ tuổi [Cần team xác nhận].</div>`})); } else zoneDrawer(z); return true; }
       if(k==='st'){ staffDrawer(v); return true; } return false; },
     change(el,a,id){ if(a==='mi-ck'){ (S.mi=S.mi||{})[id]=el.checked; save(); renderRight(); setPins(); return true; } if(a==='s-zone'){ (S.asg[shift]=S.asg[shift]||{})[id]=el.value; save(); applyShift(true); staffDrawer(id); return true; } return false; },
     refreshLabels(){ },
@@ -1545,6 +1601,12 @@ const TL=(()=>{
 window.onClickTL=(el,a)=>UI.click(el,a)||Scene3D.click(el,a)||TL.click(el,a);
 window.onChangeTL=(el,a,id)=>Scene3D.change(el,a,id)||TL.change(el,a,id);
 buildTasks(); buildItems(); GL.init(); route(); setInterval(tickClock,1000); tickClock();
+
+/* Chừa chỗ cho thanh tab con + bộ lọc (cao thay đổi theo bề rộng màn hình) để nội dung không bị đè */
+function fitView(){ let hb=$('#hdrbg'); if(!hb){ hb=document.createElement('div'); hb.id='hdrbg'; document.body.appendChild(hb); } const v=$('#view'),r=$('#row2'),t=$('#top'); if(!v||!t||document.body.classList.contains('full'))return; if(r&&getComputedStyle(r).position==='relative'){ v.style.paddingTop=''; hb.style.height=Math.round(t.getBoundingClientRect().bottom+8)+'px'; return; }
+  let b=t.getBoundingClientRect().bottom; if(r&&r.offsetHeight>0&&getComputedStyle(r).display!=='none')b=Math.max(b,r.getBoundingClientRect().bottom); v.style.paddingTop=Math.round(b+16)+'px'; hb.style.height=Math.round(b+10)+'px'; }
+if(window.ResizeObserver){ const ro=new ResizeObserver(()=>fitView()); ['#row2','#top'].forEach(q=>{const e=$(q); e&&ro.observe(e);}); }
+addEventListener('resize',fitView); addEventListener('hashchange',()=>setTimeout(fitView,60)); setTimeout(fitView,200);
 
 </script>
 </body>
