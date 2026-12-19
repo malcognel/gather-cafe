@@ -1312,15 +1312,15 @@ const Scene3D=(()=>{
       B(2.9,.9,1.6,mat(C.wood2),7.0,0,-1.8,F); }
     [['TẦNG 2 · phòng 7,46 × 7,0 m',8.2,3.7,-6.3],['TẦNG 1 · SUNDAY',8.2,1.8,-6.6]].forEach(([t,x,y,z])=>{ const sp=spriteText(t,{k:.0095}); sp.position.set(x,y+.6,z); G.walls.w.add(sp); });
     /* --- HALL 8 × 11 m, mái đầu hồi cao 8 m, hiên 3 m ôm cạnh dưới + cạnh Đông --- */
-    SLAB(H,[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,11],[0,11]],-.2,.2,slabM); SLAB(H,[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,0],[0,0]],0,.012,mat(C.wood,{r:.9}));
+    SLAB(H,[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,11],[0,11]],-.2,.2,slabM); SLAB(H,[[-1.36,3.75],[0.02,3.2],[0.02,7.42],[-0.02,7.38]],-.2,.2,slabM); SLAB(H,[[-1.36,3.75],[0.02,3.2],[0.02,7.42],[-0.02,7.38]],0,.012,mat(0xB9B0A3)); SLAB(H,[[0,-3],[11,-3],[11,7.75],[8,7.75],[8,0],[0,0]],0,.012,mat(C.wood,{r:.9}));
     [0,11].forEach(v=>{ B(8,6,.08,glass,4,0,v,H); T3(H,mat(C.glass,{o:.22,r:.2,side:THREE.DoubleSide}),[0,6,v],[8,6,v],[4,8,v]); for(let u=0;u<=8;u++)B(.06,6,.08,steel,u,0,v,H); });
     [0,11].forEach(v=>B(8,.16,.12,steel,4,3.72,v,H)); [0,11].forEach(v=>B(.12,.16,11,steel,0,3.72,5.5,H)); B(.12,.16,11,steel,8,3.72,5.5,H);
     B(1.25,2.4,.12,dark,3.5,0,-.05,H); B(1.0,2.4,.12,dark,1.9,0,11.05,H); B(1.0,2.4,.12,dark,6.1,0,11.05,H); B(1.3,6,.2,wallM,.65,0,11,H); B(1.3,6,.2,wallM,7.35,0,11,H);
-    for(let v=0;v<=11;v++){ B(.08,6,.06,steel,8,0,v,H); if(v>=4)B(.08,6,.06,steel,0,0,v,H); }
-    B(.08,6,11,glass,8,0,5.5,H); B(.08,6,7.4,glass,0,0,7.3,H);
+    for(let v=0;v<=11;v++){ B(.08,6,.06,steel,8,0,v,H); if(v>=8)B(.08,6,.06,steel,0,0,v,H); }
+    B(.08,6,11,glass,8,0,5.5,H); B(.08,6,3.63,glass,0,0,9.19,H);
     SEG(H,0,-1.9,0,0,.25,3.4,wallM); SEG(H,0,0,0,3.6,.25,6,wallM);
     [0,2.75,5.5,8.25,11].forEach(v=>{ [0,8].forEach(u=>B(.2,6,.2,steel,u,0,v,H)); const th=Math.atan2(2,4),L=Math.hypot(4,2); [[2,1],[6,-1]].forEach(([x,s])=>{ const b=B(L,.2,.15,steel,x,6.9,v,H); b.rotation.z=s*th; }); });
-    R(H,[-.4,5.8,-.4],[-.4,5.8,11.4],[4,8.0,11.4],[4,8.0,-.4]); R(H,[4,8.0,-.4],[4,8.0,11.4],[8.4,5.8,11.4],[8.4,5.8,-.4]);
+    R(H,[-.4,5.8,-.4],[-.4,5.8,11.4],[4,8.0,11.4],[4,8.0,-.4]); R(H,[4,8.0,-.4],[4,8.0,11.4],[8.4,5.8,11.4],[8.4,5.8,-.4]); R(H,[-1.5,5.25,3.0],[-.4,5.8,3.0],[-.4,5.8,7.6],[-1.5,5.25,7.6]);
     /* sàn gỗ ngoài trời KHÔNG mái (theo phối cảnh tổng thể); lan can thấp quanh mép */
     { const rl=mat(C.steel); [[0,-3,11,-3],[11,-3,11,7.75],[8,7.75,11,7.75]].forEach(([a,b,c,d])=>{ const L=Math.hypot(c-a,d-b); const o=B(L,.9,.04,rl,(a+c)/2,0,(b+d)/2,H); o.rotation.y=-Math.atan2(d-b,c-a); o.material=mat(C.steel,{o:.45}); }); }
     const st=new THREE.Group(); st.position.set(1.25,0,2.1); H.add(st); CY(.07,3.9,mat(C.red),0,0,0,st,10); for(let i=0;i<15;i++){ const a=i*.42; const s=B(1.05,.06,.34,mat(C.red),0,0,0,st); s.parent.remove(s); const p=new THREE.Group(); p.rotation.y=a; p.position.y=.26*i+.2; s.position.set(.55,0,0); p.add(s); st.add(p); } }
