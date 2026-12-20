@@ -686,9 +686,11 @@ const SHIFTS = [
  {id:0,name:'Ca Sáng',en:'Morning',time:'07:00 – 11:00',map:{QL1:'hall',B1:'espresso',B3:'prep',C1:'cashier',S1:'hall',S2:'outdoor',K1:'bep',K2:'kho'}},
  {id:1,name:'Ca Trưa',en:'Afternoon',time:'11:00 – 15:00',map:{QL2:'hall',B2:'espresso',B4:'prep',C2:'cashier',S2:'hall',S3:'hall',S4:'outdoor',K1:'bep',K3:'bep'}},
  {id:2,name:'Giờ Cao Điểm',en:'Peak',time:'15:00 – 18:00 + cuối tuần',map:{QL1:'hall',QL2:'bep',B1:'espresso',B2:'espresso',B3:'prep',B4:'prep',C1:'cashier',C2:'cashier',S1:'hall',S2:'hall',S3:'hall',S4:'outdoor',S5:'outdoor',S6:'lounge',K1:'bep',K2:'bep',K3:'bep'}},
- {id:3,name:'Ca Tối',en:'Closing',time:'18:00 – 21:30',map:{QL2:'hall',B4:'espresso',B5:'prep',C2:'cashier',S5:'hall',S6:'outdoor',K3:'bep',K4:'kho'}}
+ {id:3,name:'Ca Tối',en:'Closing',time:'18:00 – 20:00',map:{QL2:'hall',B4:'espresso',B5:'prep',C2:'cashier',S5:'hall',S6:'outdoor',K3:'bep',K4:'kho'}}
 ];
-const ZONE_LABEL = {espresso:'Quầy espresso',prep:'Quầy cold brew / prep',cashier:'Thu ngân',hall:'Khu khách trong nhà',outdoor:'Khu ngoài trời',kho:'Kho',bep:'Bếp',lounge:'Lounge tầng 2'};
+// Giờ cuối ngày (người dùng chốt 20/12/2026, hoàng hôn hết khoảng 19:00). Giờ mở cửa buổi sáng vẫn [Cần team xác nhận].
+const HOURS_NOTE = '<b>Giờ cuối ngày:</b> gọi món cuối (last order) <b>18:30</b> · đóng cửa đón khách <b>19:00</b> (sau hoàng hôn) · dọn dẹp, đóng quầy, rồi <b>tan ca 20:00</b>.';
+const ZONE_LABEL ={espresso:'Quầy espresso',prep:'Quầy cold brew / prep',cashier:'Thu ngân',hall:'Khu khách trong nhà',outdoor:'Khu ngoài trời',kho:'Kho',bep:'Bếp',lounge:'Lounge tầng 2'};
 const DUTY = { // [vai trò][zone] => nhiệm vụ
  QL:{hall:'Điều phối sàn, xử lý khiếu nại, kiểm soát hàng chờ và an toàn thông tầng.',bep:'Điều phối ra món (expediter) giờ cao điểm.',cashier:'Hỗ trợ thu ngân, đối soát.'},
  BAR:{espresso:'Pha espresso/signature; dial-in đầu ca; vệ sinh máy cuối ca.',prep:'Cold brew, blender, chuẩn bị topping, giữ đá & sữa.'},
@@ -696,7 +698,14 @@ const DUTY = { // [vai trò][zone] => nhiệm vụ
  PV:{hall:'Dọn bàn, chạy món, hỏi thăm khách; giữ lối đi.',outdoor:'Phục vụ khu ngoài trời, che nắng/mưa, dọn nhanh.',lounge:'Phục vụ lounge tầng 2, kiểm tra lan can.'},
  BEP:{bep:'Chế biến brunch/snack theo công thức; kiểm nhiệt độ tủ.',kho:'Nhận hàng, kiểm FIFO, ghi nhật ký kho.'}
 };
-const KPI_SOP = {QL:'Mục tiêu đề xuất [team duyệt]: hàng chờ ≤ ngưỡng đặt; báo cáo ca đủ; 100% khiếu nại được ghi.',BAR:'Mục tiêu đề xuất [team duyệt]: ticket time ≤ ngưỡng; dial-in ghi lại; thải bỏ shot đúng SOP.',CN:'Mục tiêu đề xuất [team duyệt]: sai lệch két = 0; 100% đơn nhập đúng modifier.',PV:'Mục tiêu đề xuất [team duyệt]: chào khách ≤ 1 phút; bàn dọn ≤ 3 phút.',BEP:'Mục tiêu đề xuất [team duyệt]: FIFO 100%; COGS theo công thức; nhật ký nhiệt độ 2 lần/ ngày.'};
+const DUTY_CLOSE = { // Ca Tối: việc sau 18:30 (đề xuất, team duyệt)
+ QL:{hall:'18:30 báo cả ca ngừng nhận món. 19:00 đóng cửa đón khách, kiểm tra không còn khách và đồ sót. 20:00 chốt báo cáo ca, khóa cửa, cho tan ca.'},
+ BAR:{espresso:'Pha nốt món cuối đến 18:30. Sau đó vệ sinh máy espresso, xả máy xay, lau quầy.',prep:'Sau 18:30 dọn quầy cold brew/prep: bỏ đá, cất sữa và topping vào tủ, rửa dụng cụ.'},
+ CN:{cashier:'Sau 19:00 đối soát, đếm két, chốt doanh thu ca.'},
+ PV:{hall:'Sau 19:00 dọn bàn, lau sàn khu trong nhà, kiểm tra lối đi và lan can tầng 2.',outdoor:'Sau 19:00 dọn khu ngoài trời: thu ghế, dù, lau bàn, kiểm tra không sót đồ khách.'},
+ BEP:{bep:'Ngừng nhận món 18:30. Sau đó vệ sinh bếp, kiểm nhiệt độ tủ, đổ rác.',kho:'Kiểm kê cuối ngày, ghi nhật ký kho, khóa kho.'}
+};
+const KPI_SOP ={QL:'Mục tiêu đề xuất [team duyệt]: hàng chờ ≤ ngưỡng đặt; báo cáo ca đủ; 100% khiếu nại được ghi.',BAR:'Mục tiêu đề xuất [team duyệt]: ticket time ≤ ngưỡng; dial-in ghi lại; thải bỏ shot đúng SOP.',CN:'Mục tiêu đề xuất [team duyệt]: sai lệch két = 0; 100% đơn nhập đúng modifier.',PV:'Mục tiêu đề xuất [team duyệt]: chào khách ≤ 1 phút; bàn dọn ≤ 3 phút.',BEP:'Mục tiêu đề xuất [team duyệt]: FIFO 100%; COGS theo công thức; nhật ký nhiệt độ 2 lần/ ngày.'};
 const SHARED = [ // vai trò, cần, mượn tối đa, tuyển mới bắt buộc, điều kiện, rủi ro cho moments
  ['Quản lý ca / Supervisor',2,1,1,'Mượn 1 QL từ 18/01 đến hết tuần 4 sau khai trương; QL2 tuyển mới độc lập.','moments phải còn ≥1 QL/ca.'],
  ['Barista',5,2,3,'Mượn Head Barista + 1 senior làm trainer & dial-in; giảm còn 1 sau tuần 2.','Không mượn cùng ca cao điểm của moments.'],
@@ -1038,7 +1047,7 @@ function viewOverview(){
 
 /* ================= TAB 5: VẬN HÀNH ================= */
 function viewSop(){ const ops=TASKS.filter(t=>t.mod==='ops'); const groups=[...new Set(ops.map(t=>t.grp))];
-  return `<h2>Checklist sẵn sàng khai trương</h2><p class="muted">Mỗi đầu việc có người phụ trách (gõ tên thật), mức ưu tiên, hạn, điều kiện hoàn thành và ghi chú. Nhãn <span class="tg red-o">Bắt buộc</span> = thiếu thì không được mở cửa.</p>`+
+  return `<h2>Checklist sẵn sàng khai trương</h2><p class="muted">Mỗi đầu việc có người phụ trách (gõ tên thật), mức ưu tiên, hạn, điều kiện hoàn thành và ghi chú. Nhãn <span class="tg red-o">Bắt buộc</span> = thiếu thì không được mở cửa.</p><div class="note-box">${HOURS_NOTE} Giờ mở cửa buổi sáng: <b>[Cần team xác nhận]</b>. Ca và nhân sự xem ở mục Nhân sự.</div>`+
   groups.map((g,gi)=>{const l=ops.filter(t=>t.grp===g); const s=stats(l); const lv=l.filter(visible);
    return `<details class="acc" ${s.pct<100&&(innerWidth>=768||gi===0)?'open':''}><summary><b>${esc(g)}</b><span class="mini inl"><i style="width:${s.pct}%"></i></span><em>${s.done}/${s.total}${s.late?` · <span class="bad">${s.late} trễ</span>`:''}</em></summary>${taskTable(lv)}</details>`}).join('');}
 
@@ -1059,7 +1068,7 @@ function viewHR(){
   const taper=`<div class="taper">${TAPER.map(t=>`<div><div class="tb" style="height:${t[1]*12+4}px">${t[1]}</div><small>${t[0]}</small></div>`).join('')}</div>`;
   const hr=TASKS.filter(t=>t.mod==='hr'&&visible(t)); const hrx=TASKS.filter(t=>t.mod==='master'&&['M11','M17','M20','M28'].includes(t.id)&&visible(t));
   return `<div class="grid4"><div class="kpi"><small>Tổng định biên</small><b>${STAFF.length}</b><span>Barista, Phục vụ, Bếp/Prep, Thu ngân, QL ca</span></div><div class="kpi"><small>Mượn từ moments</small><b>${mom}</b><span>${Math.round(mom/STAFF.length*100)}% — giảm dần sau khai trương</span></div><div class="kpi"><small>Tuyển mới độc lập</small><b>${STAFF.length-mom}</b><span>Bắt buộc, không phụ thuộc moments</span></div><div class="kpi"><small>Số ca</small><b>4</b><span>Sáng / Trưa / Cao điểm / Tối</span></div></div>
-  <div class="note-box">Định biên là <b>đề xuất tư vấn</b> suy từ quy mô 80 chỗ (40 trong + 40 ngoài trời) + brunch + khu chơi trong kế hoạch KD. Giờ mở cửa, ca và số người: <b>[Cần team xác nhận]</b>. Cột "Tên" để team điền — app không bịa tên người.</div>
+  <div class="note-box">Định biên là <b>đề xuất tư vấn</b> suy từ quy mô 80 chỗ (40 trong + 40 ngoài trời) + brunch + khu chơi trong kế hoạch KD. ${HOURS_NOTE} Ca Tối (18:00 – 20:00) giữ ${Object.keys(SHIFTS[3].map).length} người: 18:00–19:00 vẫn có khách ngắm hoàng hôn, sau 19:00 cả ca dọn dẹp (2 tầng, ngoài trời, bếp, kho, két). Bấm từng người ở Mặt bằng 3D để xem việc đóng cửa. Giờ mở cửa buổi sáng và số người mỗi ca: <b>[Cần team xác nhận]</b>. Cột "Tên" để team điền — app không bịa tên người.</div>
   <h2>Sơ đồ định biên theo ca</h2><div class="grid2"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vị trí</th>${SHIFTS.map(s=>`<th class="r">${s.name}<br><small>${s.time}</small></th>`).join('')}<th class="r">Danh sách</th></tr></thead><tbody>${rows}${tot}</tbody></table></div>
   <div class="card"><h3>Ma trận dùng chung nhân sự với moments</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vị trí</th><th class="r">Cần</th><th class="r">Mượn tối đa</th><th class="r">Tuyển mới</th><th>Điều kiện</th><th>Rủi ro cho moments</th></tr></thead><tbody>${shared}</tbody></table></div><h4>Lộ trình thu hẹp mượn nhân sự (đề xuất)</h4>${taper}</div></div>
   <h2>Danh sách nhân sự theo vai trò & ca</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Vai trò</th><th>Vị trí</th><th>Tên</th><th>Nguồn</th>${SHIFTS.map(s=>`<th class="c">${s.name}</th>`).join('')}</tr></thead><tbody>${roster}</tbody></table></div>
@@ -1547,7 +1556,7 @@ const Scene3D=(()=>{
     UI.openDrawer(UI.dshell({kicker:ROLES[s[1]].name+' · '+sid,title:esc(nm||s[2]),body:`<div style="margin-bottom:10px">${s[3]==='moments'?'<span class="tg gold">Mượn từ moments</span>':'<span class="tg sage">Tuyển mới</span>'}<span class="tg gray">${SHIFTS[shift].name} · ${SHIFTS[shift].time}</span></div>
      <label>Tên nhân sự<input class="inp" data-act="sname" data-id="${sid}" value="${esc(nm)}" placeholder="[Cần team điền tên]"></label>
      <label style="margin-top:10px">Vị trí trong ca<select class="sel" style="width:100%" data-act="s-zone" data-id="${sid}"><option value="">— Rời ca —</option>${Object.entries(ZONE_LABEL).map(([k,v])=>`<option value="${k}" ${z===k?'selected':''}>${v}</option>`).join('')}</select></label>
-     <h4>Nhiệm vụ chính trong ca</h4><p>${esc(duty)}</p><h4>KPI / SOP</h4><p>${esc(KPI_SOP[s[1]])}</p>
+     <h4>Nhiệm vụ chính trong ca</h4><p>${esc(duty)}</p>${shift===3&&((DUTY_CLOSE[s[1]]||{})[z])?`<h4>Đóng cửa & dọn dẹp (18:30 → 20:00)</h4><p>${esc(DUTY_CLOSE[s[1]][z])}</p>`:''}<h4>KPI / SOP</h4><p>${esc(KPI_SOP[s[1]])}</p>
      ${s[3]==='moments'?`<div class="note-box">Điều kiện mượn nhân sự: xem Tab Nhân sự → Ma trận dùng chung. Cần thỏa thuận văn bản giữa hai pháp nhân [Cần team xác nhận].</div>`:''}`})); }
   function miDrawer(id){ const m=MOVEIN.find(q=>q[0]===id); const done=(S.mi||{})[id]; UI.openDrawer(UI.dshell({kicker:`Đưa đồ vào · Đợt ${m[2]}`,title:esc(m[1]),body:`<dl class="kv"><dt>Thứ tự</dt><dd>${MOVEIN.indexOf(m)+1}/16</dd><dt>Nhóm</dt><dd>${m[3]==='bar'?'Quầy Bar & Bếp':'Bàn ghế & Decor'}</dd><dt>Lọt cửa / lưu ý</dt><dd style="font-weight:500">${esc(m[6]||'—')}</dd></dl><label style="display:flex;gap:10px;align-items:center;margin-top:14px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx)"><input type="checkbox" data-act="mi-ck" data-id="${id}" ${done?'checked':''}> Đã lắp tại công trình</label>
      <h4>Thiết bị liên quan</h4>${EQUIP.filter(e=>e[0].toLowerCase().split(' ').some(w=>w.length>3&&m[1].toLowerCase().includes(w))).slice(0,3).map(e=>`<p class="sm"><b>${esc(e[0])}</b> — ${esc(e[3])}; ${esc(e[4])}</p>`).join('')||'<p class="muted sm">Xem mục Thông số kỹ thuật.</p>'}`})); }
