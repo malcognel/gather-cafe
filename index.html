@@ -475,6 +475,17 @@ body.full #hdrbg{display:none}
  .tbl.tasks tr:not(.exp) td.tt .flags{display:none}
 }
 
+/* ===== Điện thoại: bỏ bộ lọc/hướng dẫn/chip dự báo; tiến độ là vòng tròn % ở góc phải header ===== */
+.ring{display:none}
+@media (max-width:767px){
+ #filters,.guide,.guide-min{display:none!important}
+ .ring{display:grid;place-items:center;position:relative;flex:none;width:38px;height:38px;border-radius:50%;margin-right:2px;background:conic-gradient(var(--sage-d) calc(var(--p,0)*1%),rgba(43,40,37,.14) 0)}
+ .ring::before{content:'';position:absolute;inset:4px;border-radius:50%;background:#FAF6F0}
+ .ring b{position:relative;font:700 10px var(--sans);color:var(--tx);letter-spacing:-.02em}
+ .ring.bad{background:conic-gradient(var(--coral) calc(var(--p,0)*1%),rgba(43,40,37,.14) 0)}
+ .tools{align-items:center}
+}
+
 </style>
 </head>
 <body>
@@ -484,7 +495,7 @@ body.full #hdrbg{display:none}
 <header id="top">
   <div class="pill"><span class="brand" data-act="home" title="Về trang đầu">GATHER cafe<small>by moments</small></span><span class="badge"><b class="cd-days">81</b>ngày</span></div>
   <nav id="navwrap"></nav>
-  <div class="tools" id="menuwrap"><button class="btn" id="menubtn" aria-haspopup="true" aria-expanded="false" title="Menu điều hướng" aria-label="Menu điều hướng">☰ <span class="t-lbl">Menu</span></button><div id="menu" role="menu" hidden></div><span id="oldtools" hidden><button class="btn" data-act="help" title="Hướng dẫn và từ khóa" aria-label="Hướng dẫn">?</button><button class="btn" data-act="export" title="Lưu bản sao dữ liệu ra file .json để gửi cho người khác">⤓ <span class="t-lbl">Lưu file</span></button><button class="btn" data-act="import" title="Mở file .json do người khác gửi (ghi đè dữ liệu trên máy này)">⤒ <span class="t-lbl">Mở file</span></button><button class="btn cta" data-act="present" id="btn-pres" title="Họp Team: tự chạy qua 5 trạm của Hành trình 3D để trình bày. Bấm lại để dừng.">▶ <span class="t-lbl">Họp Team</span></button></span></div>
+  <div class="tools" id="menuwrap"><span class="ring" id="ring" role="img" aria-label="Tiến độ sẵn sàng khai trương"><b id="ring-pct">0%</b></span><button class="btn" id="menubtn" aria-haspopup="true" aria-expanded="false" title="Menu điều hướng" aria-label="Menu điều hướng">☰ <span class="t-lbl">Menu</span></button><div id="menu" role="menu" hidden></div><span id="oldtools" hidden><button class="btn" data-act="help" title="Hướng dẫn và từ khóa" aria-label="Hướng dẫn">?</button><button class="btn" data-act="export" title="Lưu bản sao dữ liệu ra file .json để gửi cho người khác">⤓ <span class="t-lbl">Lưu file</span></button><button class="btn" data-act="import" title="Mở file .json do người khác gửi (ghi đè dữ liệu trên máy này)">⤒ <span class="t-lbl">Mở file</span></button><button class="btn cta" data-act="present" id="btn-pres" title="Họp Team: tự chạy qua 5 trạm của Hành trình 3D để trình bày. Bấm lại để dừng.">▶ <span class="t-lbl">Họp Team</span></button></span></div>
 </header>
 
 <div id="row2">
@@ -971,7 +982,8 @@ function tickClock(){ const now=new Date(); const t0=today(); const left=DGO-t0;
   const h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,sc=Math.floor(ms/1e3)%60; const tx=`${p2(h)}:${p2(m)}:${p2(sc)}`; $$('.cd-hms').forEach(e=>e.textContent=tx); }
 function updateHeaderStats(){ const x=stats(TASKS); $('#pct').textContent=x.pct+'%'; $('#pbar').style.width=x.pct+'%';
   const sl=ENG.slip; const el=$('#slip'); el.className='slip '+(sl>0?'bad':'ok'); el.textContent=sl>0?`Dự báo khai trương trễ ${sl} ngày`:'Khai trương 10/03: đúng hạn';
-  $('#cnt').textContent=`${x.done}/${x.total} việc · ${x.late} trễ`; }
+  $('#cnt').textContent=`${x.done}/${x.total} việc · ${x.late} trễ`;
+  const rg=$('#ring'); if(rg){ rg.style.setProperty('--p',x.pct); $('#ring-pct').textContent=x.pct+'%'; rg.classList.toggle('bad',sl>0); rg.title=`Sẵn sàng ${x.pct}% · ${x.done}/${x.total} việc · `+(sl>0?`dự báo trễ ${sl} ngày`:'đúng hạn khai trương 10/03'); } }
 
 /* ================= TAB 1: TỔNG QUAN ================= */
 const PHASES=[['Giai đoạn 1','2026-12-19','2027-01-15','Chốt thiết kế kỹ thuật · M&E · đặt thiết bị dài ngày · Brand Identity','#C46D5E'],
