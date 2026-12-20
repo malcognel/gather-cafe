@@ -858,7 +858,7 @@ const HIDE_TABS=/[?&]all=1/.test(location.search)?[]:['home','overview','proc','
 const HIDE_3D_EXTRAS=!/[?&]all=1/.test(location.search);
 const VTABS=TABS.filter(t=>!HIDE_TABS.includes(t[0])), DEF_TAB=VTABS[0][0];
 let TAB=DEF_TAB, SUB={plan:'3d',ops:'sop'};
-const SUBS={plan:[['3d','Mô hình 3D'],['zone','Phân khu & công năng'],['seq','Thứ tự đưa đồ vào'],['tech','Thông số kỹ thuật']],ops:[['sop','Vận hành & SOP'],['brand','Branding'],['mkt','Marketing']]};
+const SUBS={plan:[['3d','Mô hình 3D'],['zone','Phân khu & công năng'],['seq','Thứ tự đưa đồ vào'],['tech','Thông số kỹ thuật']],ops:[['sop','Vận hành & SOP'],['brand','Branding'],['mkt','Marketing'],['hr','Nhân sự']]};
 function buildHeader(){
   $('#navwrap').innerHTML=VTABS.map(t=>`<a href="#${t[0]}" class="tab ${t[0]===TAB?'on':''}" data-tab="${t[0]}">${t[1]}</a>`).join('');
   $('#menu').innerHTML=VTABS.map(t=>`<a role="menuitem" href="#${t[0]}" class="${t[0]===TAB?'on':''}">${t[1]}</a>`+(SUBS[t[0]]?SUBS[t[0]].map(x=>`<a role="menuitem" href="#${t[0]}/${x[0]}" class="sub ${t[0]===TAB&&(SUB[TAB]||SUBS[TAB][0][0])===x[0]?'on':''}">${x[1]}</a>`).join(''):'')).join('');
@@ -934,7 +934,7 @@ function viewSop(){ const ops=TASKS.filter(t=>t.mod==='ops'); const groups=[...n
    return `<details class="acc" ${s.pct<100?'open':''}><summary><b>${esc(g)}</b><span class="mini inl"><i style="width:${s.pct}%"></i></span><em>${s.done}/${s.total}${s.late?` · <span class="bad">${s.late} trễ</span>`:''}</em></summary>${taskTable(lv)}</details>`}).join('');}
 
 /* ================= TAB 6: BRAND & MARKETING ================= */
-function viewOps(){ return (SUB.ops||'sop')==='sop'?viewSop():viewBrand(); }
+function viewOps(){ const k=SUB.ops||'sop'; return k==='sop'?viewSop():k==='hr'?viewHR():viewBrand(); }
 function viewBrand(){ const br=TASKS.filter(t=>t.mod==='brand'&&visible(t)), mk=TASKS.filter(t=>t.mod==='mkt'&&visible(t)); const g=[...new Set(TASKS.filter(t=>t.mod==='mkt').map(t=>t.grp))];
   if(SUB.ops==='brand') return `<h2>Branding Checklist</h2><p class="muted">Tên thương hiệu trên bản vẽ: "GATHER by moments" — tagline "From Hoi An with love". Chốt tên pháp lý & bộ nhận diện: [Cần team xác nhận].</p>${taskTable(br)}`;
   const road=`<div class="road">${[['1 · Teasing','Trước 4–6 tuần: 27/01 → 23/02','#B89365','Câu chuyện không gian · hậu trường thi công · đếm ngược'],['2 · Launch / Soft Opening','Trước 1–2 tuần: 24/02 → 09/03','#C46D5E','KOC · khách quen moments · ưu đãi trải nghiệm'],['3 · Grand Opening & Retention','10/03 → 07/04 (tuần 1–4)','#6B8068','Kéo quay lại · Google Maps SEO · review & feedback loop']].map(r=>`<div class="rp" style="--c:${r[2]}"><b>${r[0]}</b><small>${r[1]}</small><p>${r[3]}</p></div>`).join('')}</div>`;
@@ -969,7 +969,7 @@ function render(){ runEngine(); updateHeaderStats(); buildHeader(); document.bod
   if(LAST3D){ (LAST3D==='timeline'?TL:Scene3D).leave(); LAST3D=''; UI.closeDrawer(); }
   GL.use('bg'); const fn=VIEWS[TAB]; root.innerHTML=fn?guideHtml(guideKey())+fn():''; tickClock(); }
 function nav(h){ location.hash=h; }
-function route(){ let [tab,sub]=(location.hash||'#'+DEF_TAB).slice(1).split('/'); if(tab==='brand'){tab='ops';sub='brand'}
+function route(){ let [tab,sub]=(location.hash||'#'+DEF_TAB).slice(1).split('/'); if(tab==='brand'){tab='ops';sub='brand'} if(tab==='hr'){tab='ops';sub='hr'}
   if(!VTABS.some(t=>t[0]===tab)){tab=DEF_TAB;sub='';if(location.hash!=='#'+DEF_TAB)history.replaceState(null,'',location.pathname+location.search+'#'+DEF_TAB)} TAB=tab; if(SUBS[tab])SUB[tab]=(sub&&SUBS[tab].some(x=>x[0]===sub))?sub:SUBS[tab][0][0];
   window.TLroute=tab==='timeline'?(sub||''):''; render(); if(tab==='timeline'&&typeof TL!=='undefined')TL.applyRoute(); if(!is3D())window.scrollTo(0,0); }
 window.addEventListener('hashchange',route);
@@ -1134,6 +1134,7 @@ Object.assign(GUIDES,{
  'ops/brand':['Branding','Việc liên quan đến thương hiệu của quán.',['Tick ô đầu dòng khi việc đã xong; thanh tiến độ phía trên tự cập nhật.','Chuyển sang Vận hành hoặc Marketing bằng ba nút ở thanh phía trên.']],
  'ops/mkt':['Marketing','Kế hoạch marketing trước và sau khai trương.',['Tick ô đầu dòng khi việc đã xong; thanh tiến độ phía trên tự cập nhật.','Chuyển sang Vận hành hoặc Branding bằng ba nút ở thanh phía trên.']]
 });
+GUIDES['ops/hr']=GUIDES.hr;
 const guideKey=()=>{ const k=TAB+'/'+(SUB[TAB]||''); return GUIDES[k]?k:TAB; };
 const DEPT_TAB={PM:'overview',KT:'plan',ME:'plan',MS:'proc',NS:'hr',VH:'ops',PL:'overview',IT:'ops',MK:'ops'};
 const guideSeen=k=>!!(S.ui.gd&&S.ui.gd[k]);
@@ -1243,7 +1244,7 @@ const GL={ok:false,mode:'',sc:{},tw:[],frame:0,act:null,
       r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; this.ok=true; addEventListener('resize',()=>this.resize()); requestAnimationFrame(t=>this.loop(t)); }catch(e){ this.ok=false; document.body.classList.add('nogl'); } return this.ok; },
   reg(name,o){ this.sc[name]=o; },
   resize(){ if(!this.ok)return; const w=innerWidth,h=innerHeight; this.r.setSize(w,h,false); Object.values(this.sc).forEach(s=>{ if(s.cam){s.cam.aspect=w/h; s.cam.updateProjectionMatrix(); s.onResize&&s.onResize(w,h);} }); },
-  use(mode){ if(this.mode===mode)return; this.mode=mode; if(!this.ok)return; const name=mode==='tl'?'tl':'plan'; const s=this.sc[name]; if(!s)return; s.ensure&&s.ensure(); this.act=s;
+  use(mode){ if(this.mode===mode)return; this.mode=mode; if(!this.ok)return; this.r.setPixelRatio(mode==='bg'?1:Math.min(devicePixelRatio||1,innerWidth<768?1.5:2)); const name=mode==='tl'?'tl':'plan'; const s=this.sc[name]; if(!s)return; s.ensure&&s.ensure(); this.act=s;
     $('#gl').classList.toggle('bg',mode==='bg'); Object.values(this.sc).forEach(q=>{ if(q.ctl){q.ctl.enabled=(q===s&&mode!=='bg');} }); if(s.ctl){ s.ctl.autoRotate=(mode==='bg'); s.ctl.autoRotateSpeed=.45; } this.resize(); },
   fly(name,pos,tgt,ms=900,done){ const s=this.sc[name]; if(!s)return; ms=Math.max(1,ms); const p0=s.cam.position.clone(),t0=s.ctl.target.clone(); const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     this.tw=this.tw.filter(w=>w.name!==name+'cam'); this.tw.push({name:name+'cam',t:0,ms,step:k=>{const e=ease(k); s.cam.position.lerpVectors(p0,pos,e); s.ctl.target.lerpVectors(t0,tgt,e);},done}); },
