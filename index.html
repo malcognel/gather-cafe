@@ -365,6 +365,21 @@ body.full #hdrbg{display:none}
 #hint.min{padding:4px;max-width:none}#hint .hmin{width:auto;height:30px;border-radius:99px;padding:0 14px;font-size:12px;font-weight:600;background:rgba(43,40,37,.1)}
 @media (max-width:767px){#row2 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}#row2 .seg a{white-space:nowrap;flex:none}#mini{display:none!important}.home-hero .three{display:none}.kdark{padding:14px 18px}.kdark .num{font-size:44px}}
 
+/* ---- Menu điều hướng (thay cụm nút ?, Lưu file, Mở file, Họp Team đang ẩn) ---- */
+#menuwrap{position:relative}
+#menuwrap #oldtools{display:none}
+#menuwrap #oldtools:not([hidden]){display:flex;gap:6px}
+#menubtn{font-weight:700}
+#menu{position:absolute;top:calc(100% + 8px);right:0;min-width:230px;max-width:calc(100vw - 24px);padding:8px;border-radius:22px;background:rgba(250,246,240,.97);border:var(--glass-br);box-shadow:var(--glass-sh);display:flex;flex-direction:column;gap:2px;z-index:40}
+#menu[hidden]{display:none}
+#menu a{display:block;padding:10px 14px;border-radius:14px;font:600 14px var(--sans);color:var(--tx2);text-decoration:none;white-space:nowrap}
+#menu a:hover{background:rgba(0,0,0,.05)}
+#menu a.on{background:var(--dark);color:var(--dark-tx)}
+#menu a.sub{padding:7px 14px 7px 30px;font-weight:500;font-size:13px}
+@media (max-width:1023px){#menu{top:calc(100% + 6px)}}
+/* ---- Thu gọn thẻ thương hiệu GATHER cafe ---- */
+@media (min-width:768px){.pill{height:44px;padding:0 6px 0 16px;gap:8px}.brand{font-size:20px}.brand small{font-size:9px;margin-left:4px}.badge{height:28px;padding:0 11px;font-size:11px}.badge b{font-size:13px;margin-right:3px}}
+
 </style>
 </head>
 <body>
@@ -372,9 +387,9 @@ body.full #hdrbg{display:none}
 <div id="ov"><svg id="pin-svg"></svg><div id="pins"></div><div id="ov-ui"></div></div>
 
 <header id="top">
-  <div class="pill"><span class="brand" data-act="home" title="Về trang Bắt đầu">GATHER cafe<small>by moments</small></span><span class="badge"><b class="cd-days">81</b>ngày</span></div>
+  <div class="pill"><span class="brand" data-act="home" title="Về trang đầu">GATHER cafe<small>by moments</small></span><span class="badge"><b class="cd-days">81</b>ngày</span></div>
   <nav id="navwrap"></nav>
-  <div class="tools"><button class="btn" data-act="help" title="Hướng dẫn và từ khóa" aria-label="Hướng dẫn">?</button><button class="btn" data-act="export" title="Lưu bản sao dữ liệu ra file .json để gửi cho người khác">⤓ <span class="t-lbl">Lưu file</span></button><button class="btn" data-act="import" title="Mở file .json do người khác gửi (ghi đè dữ liệu trên máy này)">⤒ <span class="t-lbl">Mở file</span></button><button class="btn cta" data-act="present" id="btn-pres" title="Họp Team: tự chạy qua 5 trạm của Hành trình 3D để trình bày. Bấm lại để dừng.">▶ <span class="t-lbl">Họp Team</span></button></div>
+  <div class="tools" id="menuwrap"><button class="btn" id="menubtn" aria-haspopup="true" aria-expanded="false" title="Menu điều hướng" aria-label="Menu điều hướng">☰ <span class="t-lbl">Menu</span></button><div id="menu" role="menu" hidden></div><span id="oldtools" hidden><button class="btn" data-act="help" title="Hướng dẫn và từ khóa" aria-label="Hướng dẫn">?</button><button class="btn" data-act="export" title="Lưu bản sao dữ liệu ra file .json để gửi cho người khác">⤓ <span class="t-lbl">Lưu file</span></button><button class="btn" data-act="import" title="Mở file .json do người khác gửi (ghi đè dữ liệu trên máy này)">⤒ <span class="t-lbl">Mở file</span></button><button class="btn cta" data-act="present" id="btn-pres" title="Họp Team: tự chạy qua 5 trạm của Hành trình 3D để trình bày. Bấm lại để dừng.">▶ <span class="t-lbl">Họp Team</span></button></span></div>
 </header>
 
 <div id="row2">
@@ -836,11 +851,17 @@ const taskHead=`<thead><tr><th></th><th>ID</th><th>Đầu việc · Xong khi nà
 const taskTable=(list,opt)=>list.length?`<div class="tbl-wrap"><table class="tbl tasks">${taskHead}<tbody>${taskRows(list,opt)}</tbody></table></div>`:'<p class="muted">Không có đầu việc khớp bộ lọc.</p>';
 
 /* ---- header ---- */
-const TABS=[['home','Bắt đầu'],['overview','Lịch tổng'],['timeline','Hành trình 3D'],['plan','Mặt bằng 3D'],['proc','Mua sắm'],['hr','Nhân sự'],['ops','Vận hành & MKT']];
-let TAB='home', SUB={plan:'3d',ops:'sop'};
+const TABS=[['ops','Vận hành & MKT'],['home','Bắt đầu'],['overview','Lịch tổng'],['timeline','Hành trình 3D'],['plan','Mặt bằng 3D'],['proc','Mua sắm'],['hr','Nhân sự']];
+/* Tab tạm ẩn khỏi thanh tab để tập trung sửa. Dữ liệu giữ nguyên. Bật lại: xóa tên tab khỏi HIDE_TABS, hoặc mở trang với ?all=1 */
+const HIDE_TABS=/[?&]all=1/.test(location.search)?[]:['home','overview','proc','hr'];
+/* Tạm ẩn khung gợi ý 3D và các nút Trạm trước / Trạm sau / Isometric ở dock Hành trình 3D. ?all=1 để hiện lại */
+const HIDE_3D_EXTRAS=!/[?&]all=1/.test(location.search);
+const VTABS=TABS.filter(t=>!HIDE_TABS.includes(t[0])), DEF_TAB=VTABS[0][0];
+let TAB=DEF_TAB, SUB={plan:'3d',ops:'sop'};
 const SUBS={plan:[['3d','Mô hình 3D'],['zone','Phân khu & công năng'],['seq','Thứ tự đưa đồ vào'],['tech','Thông số kỹ thuật']],ops:[['sop','Vận hành & SOP'],['brand','Branding'],['mkt','Marketing']]};
 function buildHeader(){
-  $('#navwrap').innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="tab ${t[0]===TAB?'on':''}" data-tab="${t[0]}">${t[1]}</a>`).join('');
+  $('#navwrap').innerHTML=VTABS.map(t=>`<a href="#${t[0]}" class="tab ${t[0]===TAB?'on':''}" data-tab="${t[0]}">${t[1]}</a>`).join('');
+  $('#menu').innerHTML=VTABS.map(t=>`<a role="menuitem" href="#${t[0]}" class="${t[0]===TAB?'on':''}">${t[1]}</a>`+(SUBS[t[0]]?SUBS[t[0]].map(x=>`<a role="menuitem" href="#${t[0]}/${x[0]}" class="sub ${t[0]===TAB&&(SUB[TAB]||SUBS[TAB][0][0])===x[0]?'on':''}">${x[1]}</a>`).join(''):'')).join('');
   const sb=SUBS[TAB]; $('#subnav').innerHTML=sb?`<div class="seg">${sb.map(x=>`<a href="#${TAB}/${x[0]}" class="${(SUB[TAB]||sb[0][0])===x[0]?'on':''}">${x[1]}</a>`).join('')}</div>`:'';
   $('#f-dept').innerHTML='<option value="">Phòng ban: tất cả</option>'+Object.entries(DEPTS).map(([k,v])=>`<option value="${k}" ${F.dept===k?'selected':''}>${v}</option>`).join('');
   $('#f-status').innerHTML='<option value="">Trạng thái: tất cả</option>'+STATUS.map(x=>`<option value="${x[0]}" ${F.status===x[0]?'selected':''}>${x[1]}</option>`).join('');
@@ -948,10 +969,19 @@ function render(){ runEngine(); updateHeaderStats(); buildHeader(); document.bod
   if(LAST3D){ (LAST3D==='timeline'?TL:Scene3D).leave(); LAST3D=''; UI.closeDrawer(); }
   GL.use('bg'); const fn=VIEWS[TAB]; root.innerHTML=fn?guideHtml(guideKey())+fn():''; tickClock(); }
 function nav(h){ location.hash=h; }
-function route(){ let [tab,sub]=(location.hash||'#home').slice(1).split('/'); if(tab==='brand'){tab='ops';sub='brand'}
-  if(!TABS.some(t=>t[0]===tab))tab='home'; TAB=tab; if(SUBS[tab])SUB[tab]=(sub&&SUBS[tab].some(x=>x[0]===sub))?sub:SUBS[tab][0][0];
+function route(){ let [tab,sub]=(location.hash||'#'+DEF_TAB).slice(1).split('/'); if(tab==='brand'){tab='ops';sub='brand'}
+  if(!VTABS.some(t=>t[0]===tab)){tab=DEF_TAB;sub='';if(location.hash!=='#'+DEF_TAB)history.replaceState(null,'',location.pathname+location.search+'#'+DEF_TAB)} TAB=tab; if(SUBS[tab])SUB[tab]=(sub&&SUBS[tab].some(x=>x[0]===sub))?sub:SUBS[tab][0][0];
   window.TLroute=tab==='timeline'?(sub||''):''; render(); if(tab==='timeline'&&typeof TL!=='undefined')TL.applyRoute(); if(!is3D())window.scrollTo(0,0); }
 window.addEventListener('hashchange',route);
+/* Menu điều hướng */
+(function(){ const btn=$('#menubtn'), menu=$('#menu'); if(!btn||!menu)return;
+  if(/[?&]all=1/.test(location.search))$('#oldtools').hidden=false;
+  const set=o=>{menu.hidden=!o; btn.setAttribute('aria-expanded',o?'true':'false')};
+  btn.addEventListener('click',e=>{e.stopPropagation(); set(menu.hidden)});
+  menu.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
+  document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#menuwrap'))set(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
+  window.addEventListener('hashchange',()=>set(false)); })();
 function taskModal(id){ const t=TASKMAP()[id]; if(!t)return; const o=S.tk[id]||{};
   const m=modal(`<h3>${esc(t.id)} · ${esc(t.title)}</h3><div class="flags">${flagsHtml(t)}</div><div class="grid3 sm-gap">
   <label>Trạng thái${statusSel(t)}</label><label>Người phụ trách<input class="inp" data-act="owner" data-id="${t.id}" value="${esc(t.owner)}"></label><label>Phòng ban<div class="pad">${deptDot(t.dept)}</div></label>
@@ -1111,7 +1141,7 @@ function guideHtml(k){ const g=GUIDES[k]; if(!g)return '';
   if(guideSeen(k)) return `<button class="guide-min" data-act="guide-show" data-k="${k}">ⓘ Trang này để làm gì?</button>`;
   return `<div class="guide glass"><span class="gi">ⓘ</span><div class="gb"><b>${esc(g[0])}</b> — ${esc(g[1])}<ul>${g[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><button class="btn sm" data-act="guide-hide" data-k="${k}">Đã hiểu</button></div>`; }
 function hint3D(){ const el=$('#hint'); if(!el)return; const k=TAB==='timeline'?'timeline':'plan';
-  if(!is3D()||document.body.classList.contains('pres')){el.hidden=true;return;}
+  if(HIDE_3D_EXTRAS||!is3D()||document.body.classList.contains('pres')){el.hidden=true;return;}
   if(guideSeen(k+'3d')){ el.hidden=false; el.classList.add('min'); el.innerHTML=`<button class="hmin" data-act="hint-show" data-k="${k}3d">ⓘ Cách dùng trang này</button>`; return; } el.classList.remove('min');
   const g=GUIDES[k]; el.hidden=false; el.innerHTML=`<span><b>${esc(g[0])}:</b> ${esc(g[2][0])}</span><button data-act="hint-hide" data-k="${k}3d" aria-label="Đóng gợi ý">✕</button>`; }
 
@@ -1578,7 +1608,7 @@ const TL=(()=>{
   const api={
     ensure(){ build(); },
     enter(){ if(!GL.ok){ $('#ov-ui').innerHTML=`<div class="glass card" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:420px;pointer-events:auto"><h3>Không tải được Three.js</h3><p class="muted">Cần kết nối mạng để tải thư viện 3D (CDN) và trình duyệt hỗ trợ WebGL. Dữ liệu 5 giai đoạn vẫn xem được ở Tab Tổng quan.</p></div>`; return; }
-      build(); entered=true; sel=0; two=false; GL.use('tl'); $('#mini-l').textContent='Hành trình'; UI.setDock(`<button data-act="tl:overview" class="on">Toàn cảnh</button><button data-act="tl:prev">◀ Trạm trước</button><button data-act="tl:next">Trạm sau ▶</button><button data-act="tl:iso">Isometric</button><button data-act="tl:top">Từ trên xuống</button><span class="sep"></span><button data-act="tl:2d">2D</button><button data-act="tl:3d" class="on">3D</button>`);
+      build(); entered=true; sel=0; two=false; GL.use('tl'); $('#mini-l').textContent='Hành trình'; UI.setDock(`<button data-act="tl:overview" class="on">Toàn cảnh</button>${HIDE_3D_EXTRAS?'':'<button data-act="tl:prev">◀ Trạm trước</button><button data-act="tl:next">Trạm sau ▶</button><button data-act="tl:iso">Isometric</button>'}<button data-act="tl:top">Từ trên xuống</button><span class="sep"></span><button data-act="tl:2d">2D</button><button data-act="tl:3d" class="on">3D</button>`);
       lastF=-1; ST.forEach(q=>q.pct=-1); setPins(); updateAll(); const [p,t]=overviewCam(); cam.position.copy(p); ctl.target.copy(t); cam.clearViewOffset(); off=[0,0]; },
     applyRoute(){ if(!entered)return; const m=/^phase-(\d)$/.exec(window.TLroute||''); if(m&&+m[1]>=1&&+m[1]<=5){ if(sel!==+m[1])select(+m[1]); } else if(sel)overview(); },
     leave(){ entered=false; sel=0; this.present(false); Pins.clear(); $('#ov-ui').innerHTML=''; Tip.hide(); if(built){cam.clearViewOffset();off=[0,0];} document.body.classList.remove('pres'); $('#btn-pres').innerHTML='▶ <span class="t-lbl">Họp Team</span>'; },
